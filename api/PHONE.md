@@ -1,0 +1,78 @@
+# Eleos phone line
+
+Call a number, and Eleos walks you through BHSF Form 1-MB one question at a time by voice, the same way the web app does. The caller keeps the paper form in front of them and writes every answer themselves. Eleos never asks for an SSN or Medicare number, and it can transfer the call to LaSHIP.
+
+## How it works
+
+```
+caller ─► Twilio number ─► POST /phone/incoming   TwiML: <Connect><ConversationRelay url="wss://…/phone/relay?t=…">
+             │
+             ├─ Twilio speech-to-text ─► WS /phone/relay ─► PhoneSession (src/phone/session.ts)
+             │                                                ├─ intent.ts: yes / no / done / skip / repeat / back / help / goodbye (code, not the model)
+             │                                                ├─ engine.ts: which question is next (same engine as the web app)
+             │                                                └─ handleChat(mode: "phone"): only for real questions
+             ├─ Twilio text-to-speech ◄─ text
+             └─ end ─► POST /phone/after ─► hang up, or <Dial> LaSHIP
+```
+
+- **Code walks the form, the model only explains.** Commands like "done", "yes", "go back" and the keypad (1 yes, 2 no, # done, * repeat, 0 help) are matched in code. Only a real question ("what counts as income?") reaches the model, through the same `handleChat` as the web app, with the same privacy filter and guardrails.
+- **Nothing is stored.** The call's progress lives in memory and disappears at hang-up. Logs have only call length and turn counts, with no words and no caller numbers.
+- **Spoken SSNs never reach the model.** If the filter catches one, Eleos tells the caller to stop and write it on paper, and nothing gets sent.
+- **Section 7 (medical bills):** the caller's yes/no stays on the call. The model never sees it, as on the web.
+- **Spanish:** press 2 during the greeting or say "español." Field labels are read in English (that's what's printed on the paper), and the model explains each one in Spanish. Have a native speaker check `src/phone/phrases.ts` before launch.
+- **Transfers** only go to LaSHIP (1-800-259-5300). `/phone/after` refuses any other number.
+
+## Try it without a phone
+
+```bash
+npm run phone:sim             # you type what a caller would say; 1 2 # * 0 act as keypad presses
+npm run phone:sim -- --auto   # a scripted caller (Dorothy) goes through the whole form
+```
+
+It uses the real model if `MODEL_API_KEY` is set in `.env`, and mock mode if it isn't.
+
+## Set up the real number (about 30 minutes)
+
+1. **Twilio account.** Sign up at twilio.com. On a trial account, only phone numbers you've verified can call in, and Twilio plays a trial notice first ([changelog](https://www.twilio.com/en-us/changelog/inbound-calls-to-trial-accounts-must-use-verified-callerid)). Verify your own cell for testing. Upgrade (add a card) before anyone else calls.
+2. **Turn on ConversationRelay.** In the Console, accept the *Predictive and Generative AI/ML Features Addendum* ([onboarding steps](https://www.twilio.com/docs/voice/conversationrelay/onboarding)).
+3. **Buy a number.** Phone Numbers → Buy a number. A Louisiana local number (504, 225, 985…) is $1.15/mo.
+4. **Run the server somewhere public with WebSockets.** Vercel won't work: its functions can't hold a WebSocket.
+   - **Quick test from your Mac:** `npm run dev`, then in a second terminal `ngrok http 8787`. Put the `https://….ngrok-free.app` URL in `.env` as `PHONE_PUBLIC_URL`, add `TWILIO_AUTH_TOKEN`, and restart `npm run dev`.
+   - **Always on (Railway, about $5/mo):** New Project → Deploy from GitHub → this repo. Set Root Directory to `api`, Start Command to `npm start`, and click Generate Domain. Variables: `MODEL_PROVIDER=groq`, `MODEL_API_KEY`, `TWILIO_AUTH_TOKEN`, `PHONE_PUBLIC_URL=https://<your railway domain>`, `NODE_ENV=production`, and `CORS_ORIGINS` (if the web app should use this server too).
+5. **Point the number at the server.** Phone Numbers → your number → Voice Configuration → "A call comes in": Webhook, `https://<PHONE_PUBLIC_URL>/phone/incoming`, HTTP POST. Save.
+6. **Call it.** The server log should show `[phone] call started`.
+
+Before the number is public, set a spending cap on Groq and keep `PHONE_MAX_CALLS` low.
+
+## Cost
+
+| | |
+| --- | --- |
+| Phone number | $1.15/mo (local) |
+| Twilio voice, inbound local | $0.0085/min |
+| ConversationRelay (speech-to-text + voice) | $0.07/min |
+| Groq model | only on real questions; usually well under a cent a call |
+
+So a 20-minute call costs about **$1.60** in all. Prices are from Twilio's pricing pages as of Oct 2026.
+
+## Who hears what
+
+Twilio carries the audio. Its speech-to-text (Deepgram by default) and voice (ElevenLabs by default) process it, and Groq gets the text of questions after the SSN/Medicare filter. Twilio keeps call metadata, including the caller's number, under its own retention policy. Don't turn on Twilio call recording or Conversation Intelligence (`intelligenceService`) for this number. Both are off by default. Before a pilot with real applicants, read Twilio's data retention terms and decide whether a BAA is needed. A BAA requires a Twilio Enterprise/Security edition.
+
+## Settings (`.env`)
+
+| Variable | Default | |
+| --- | --- | --- |
+| `TWILIO_AUTH_TOKEN` | none | Required. Checks every webhook's signature and signs the WebSocket token. Without it the phone line is off. |
+| `PHONE_PUBLIC_URL` | from request headers | The https URL Twilio calls. Set it behind ngrok or Railway so signatures match. |
+| `PHONE_MAX_CALLS` | 5 | Calls at once. The next caller hears "lines are busy." |
+| `PHONE_MAX_MINUTES` | 45 | Per call. |
+| `PHONE_IDLE_SECONDS` | 90 | Silence before "Are you still there?" After 3 in a row, it hangs up. |
+| `PHONE_TTS_PROVIDER`, `PHONE_VOICE` | Twilio default | Optional voice override. |
+| `PHONE_ALLOW_UNSIGNED` | false | Local testing only. |
+
+## Not built yet
+
+- **Picking up a dropped call.** Progress lives only in memory, so a dropped call starts over. A "skip to section 5" command would cover most of that without storing anything.
+- **Texting the caller the form's PDF link.** This needs A2P 10DLC registration for the number.
+- **Live test.** Tested end to end in code with a simulated Twilio WebSocket (51 tests), but not yet on a real phone call. Speech-to-text accuracy on older callers and on Spanish is the unknown.
