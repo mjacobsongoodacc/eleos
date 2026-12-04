@@ -12,7 +12,10 @@ npm test                  # 50 tests: privacy filter, branching for all 3 person
 npm run smoke             # live check against the real model (needs the key)
 bash scripts/voice-smoke.sh   # live /transcribe check (macOS; start npm run dev first)
 npm run contract          # regenerate contract/ for the frontend after editing the spec
+npm run phone:sim         # try the call-in phone line in the terminal (see PHONE.md)
 ```
+
+**Phone line:** `src/phone/` serves a Twilio call-in number that walks a caller through the form by voice. Setup, costs and privacy notes are in [PHONE.md](PHONE.md). It needs a long-running server (`npm start` on Railway, or `npm run dev` + ngrok), not Vercel.
 
 No key? It runs in **mock mode** automatically, so the frontend can integrate right away.
 

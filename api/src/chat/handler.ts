@@ -19,7 +19,8 @@ export const ChatRequest = z.object({
     done: z.array(z.string()).default([]),
   }).default({ answers: {}, done: [] }),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000) })).min(1).max(30),
-  mode: z.enum(["text", "voice"]).default("text"),
+  /** phone = the Twilio call-in line: no screen, replies are spoken. */
+  mode: z.enum(["text", "voice", "phone"]).default("text"),
   /** Reply language, as the user typed it ("Spanish", "Tiếng Việt"). Cleaned before it reaches the prompt. */
   language: z.string().max(60).default("English"),
 });
@@ -135,7 +136,7 @@ async function runModel(
   field: Field | null,
   progress: ReturnType<typeof sanitizeProgress>,
   history: { role: "user" | "assistant"; text: string }[],
-  mode: "text" | "voice",
+  mode: ChatRequest["mode"],
   language: string,
 ) {
   const messages: Msg[] = [
