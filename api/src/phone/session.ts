@@ -38,6 +38,15 @@ const phonePlain = (plain: string) =>
     .join(" ")
     .replace(/;$/, ".");
 
+/** For lines with no keypad: drop "or press pound" and friends. */
+export const withoutKeypad = (text: string) =>
+  text
+    .replace(/,? (?:u |or |y )?(?:press|oprima) (?:pound|\d|la tecla de número)/gi, "")
+    .replace(/ ?Para español, oprima 2\./, "")
+    .replace("Say yes. Say no.", "Say yes or no.")
+    .replace("Diga sí. Diga no.", "Diga sí o no.")
+    .replace(/\s{2,}/g, " ");
+
 /** Write fields whose paper answer is a Yes/No checkbox, so "yes" or "no" finishes them. */
 const CHECKBOX_FIELDS = new Set(["s1_hispanic", "s3_spouse_hispanic", "s4_other_insurance", "s4_spouse_other_insurance", "s5_self_employed"]);
 const isCheckboxQuestion = (f: Field) => CHECKBOX_FIELDS.has(f.id);
@@ -60,13 +69,22 @@ export class PhoneSession {
   constructor(
     private spec: FormSpec,
     private chat: ChatFn = handleChat,
+    /** keypad: the line passes key presses through. spanish: the line can switch speech recognition to Spanish. */
+    private features: { keypad: boolean; spanish: boolean } = { keypad: true, spanish: true },
   ) {
-    this.lastSaid = PHRASES.en.welcome;
+    this.lastSaid = PhoneSession.greeting(features);
   }
 
-  /** Spoken by Twilio the moment the call connects. */
-  static greeting(): string {
-    return PHRASES.en.welcome;
+  /** Swap the model call (used after rebuilding a session with a silent stand-in). */
+  useChat(chat: ChatFn) {
+    this.chat = chat;
+  }
+
+  /** Spoken the moment the call connects. */
+  static greeting(features = { keypad: true, spanish: true }): string {
+    let text = PHRASES.en.welcome;
+    if (!features.spanish) text = text.replace(/ ?Para español, oprima 2\./, "");
+    return features.keypad ? text : withoutKeypad(text);
   }
 
   get p() {
@@ -105,7 +123,7 @@ export class PhoneSession {
   private async handle(intent: Intent, text: string): Promise<Output[]> {
     if (this.phase === "ended" || intent === "empty") return [];
     if (intent === "goodbye") return this.end(this.p.goodbye);
-    if (intent === "spanish") return this.lang === "en" ? this.switchToSpanish() : [this.say(this.lastSaid)];
+    if (intent === "spanish") return this.lang === "en" && this.features.spanish ? this.switchToSpanish() : [this.say(this.lastSaid)];
     if (intent === "repeat") return [this.say(this.lastSaid)];
 
     switch (this.phase) {
@@ -341,6 +359,7 @@ export class PhoneSession {
 
   /** remember = false for short nudges, so "repeat" still repeats the question itself. */
   private say(text: string, remember = true): Output {
+    if (!this.features.keypad) text = withoutKeypad(text);
     if (remember) this.lastSaid = text;
     return { type: "say", text };
   }

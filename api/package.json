@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "smoke": "tsx scripts/smoke.ts",
     "contract": "tsx scripts/export-contract.ts",
-    "phone:sim": "tsx scripts/phone-sim.ts"
+    "phone:sim": "tsx scripts/phone-sim.ts",
+    "vapi:setup": "tsx scripts/vapi-setup.ts"
   },
   "keywords": [],
   "author": "",

@@ -12,6 +12,8 @@ const { PhoneSession, TRANSFER_TO } = await import("../src/phone/session.js");
 const { speechIntent, dtmfIntent } = await import("../src/phone/intent.js");
 const { speakLabel, speakPhone } = await import("../src/phone/phrases.js");
 const { twilioSignature, relayToken, verifyRelayToken } = await import("../src/phone/twilio.js");
+const { vapiRoutes, VAPI_END_CALL_PHRASES, VAPI_FEATURES } = await import("../src/phone/vapi.js");
+const { PHRASES } = await import("../src/phone/phrases.js");
 type Output = import("../src/phone/session.js").Output;
 type ChatFn = import("../src/phone/session.js").ChatFn;
 
@@ -438,5 +440,82 @@ describe("phone: Twilio server", () => {
     await other.opened;
     other.ws.send(JSON.stringify({ type: "setup", callSid: "CA51" }));
     expect(await other.closed).toBe(1008);
+  });
+});
+
+describe("phone: Vapi custom LLM", () => {
+  const SECRET = "vapi-test-secret";
+  const app = vapiRoutes({ chat: fakeChat(), config: { secret: SECRET, allowUnsigned: false, maxCalls: 2 } });
+  const call = (body: object, auth = `Bearer ${SECRET}`) =>
+    app.request("/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: auth }, body: JSON.stringify(body) });
+  /** Concatenate the streamed content and collect tool calls. */
+  const read = async (r: Response) => {
+    const events = (await r.text()).split("\n").filter((l) => l.startsWith("data: ")).map((l) => l.slice(6));
+    expect(events.at(-1)).toBe("[DONE]");
+    const chunks = events.slice(0, -1).map((e) => JSON.parse(e));
+    return {
+      text: chunks.map((c) => c.choices[0].delta.content ?? "").join(""),
+      tools: chunks.flatMap((c) => c.choices[0].delta.tool_calls ?? []),
+      finish: chunks.at(-1).choices[0].finish_reason,
+    };
+  };
+  let history: { role: string; content: string }[] = [];
+  const turn = async (id: string, said: string) => {
+    history.push({ role: "user", content: said });
+    const out = await read(await call({ model: "eleos", stream: true, call: { id }, messages: [{ role: "system", content: "x" }, ...history] }));
+    history.push({ role: "assistant", content: out.text });
+    return out;
+  };
+
+  it("rejects a wrong key", async () => {
+    expect((await call({ messages: [] }, "Bearer nope")).status).toBe(401);
+  });
+
+  it("greeting is voice-only: no keypad, no Spanish offer", () => {
+    const g = PhoneSession.greeting(VAPI_FEATURES);
+    expect(g).not.toMatch(/press|oprima|español/i);
+    expect(g).toMatch(/Do you have the paper application/);
+  });
+
+  it("walks the form over Vapi's OpenAI-style requests, then hangs up with an end-call phrase", async () => {
+    history = [{ role: "assistant", content: PhoneSession.greeting(VAPI_FEATURES) }];
+    const first = await turn("vc1", "Yes, I have it.");
+    expect(first.text).toContain("What is your preferred language?");
+    expect(first.text).not.toMatch(/press pound/);
+    expect(first.finish).toBe("stop");
+    expect((await turn("vc1", "Done.")).text).toContain("First name");
+    expect((await turn("vc1", "What name do I use?")).text).toContain("It means the amount before taxes.");
+    const bye = await turn("vc1", "Goodbye");
+    expect(VAPI_END_CALL_PHRASES.some((p) => bye.text.includes(p))).toBe(true);
+  });
+
+  it("rebuilds the call from history if the server lost it (no call id)", async () => {
+    history = [];
+    for (const said of ["yes", "done", "done"]) history.push({ role: "user", content: said }, { role: "assistant", content: "..." });
+    history.push({ role: "user", content: "done" });
+    const out = await read(await call({ stream: true, messages: history }));
+    expect(out.text).toContain("Date of birth"); // cover, name, SSN done -> next is date of birth
+  });
+
+  it("help -> yes transfers to LaSHIP with Vapi's transferCall tool", async () => {
+    history = [];
+    await turn("vc2", "yes");
+    expect((await turn("vc2", "I need help")).text).toMatch(/connect you to LaSHIP/);
+    const t = await turn("vc2", "yes");
+    expect(t.text).toMatch(/Connecting you to LaSHIP/);
+    expect(t.finish).toBe("tool_calls");
+    expect(t.tools[0].function).toEqual({ name: "transferCall", arguments: JSON.stringify({ destination: "+18002595300" }) });
+  });
+
+  it("end-call phrases match what the session actually says", () => {
+    expect(PHRASES.en.goodbye).toContain(VAPI_END_CALL_PHRASES[0]);
+    expect(PHRASES.en.idleGoodbye).toContain(VAPI_END_CALL_PHRASES[1]);
+    expect(PHRASES.en.timeLimit).toContain(VAPI_END_CALL_PHRASES[2]);
+    expect(PHRASES.en.lostCall).toContain(VAPI_END_CALL_PHRASES[3]);
+  });
+
+  it("answers non-streaming requests too", async () => {
+    const r = await (await call({ stream: false, call: { id: "vc3" }, messages: [{ role: "user", content: "yes" }] })).json();
+    expect(r.choices[0].message.content).toContain("What is your preferred language?");
   });
 });

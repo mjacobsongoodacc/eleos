@@ -27,9 +27,23 @@ caller ─► Twilio number ─► POST /phone/incoming   TwiML: <Connect><Conve
 | Webhook | Needs | Sounds like |
 | --- | --- | --- |
 | `/phone/incoming` (ConversationRelay) | Upgraded Twilio account with the AI/ML addendum accepted | Natural voice, quick turns, the caller can interrupt |
-| `/phone/basic` (Gather + Say) | Works on a **trial** account | Same Eleos and same model, but Twilio's built-in speech recognition and voice: a pause of 1 to 3 seconds per turn, and a more robotic voice |
+| `/phone/basic` (Gather + Say) | A Twilio account with a number (2026 trials can't buy one, so in practice an upgraded account) | Same Eleos and same model, but Twilio's built-in speech recognition and voice: a pause of 1 to 3 seconds per turn, and a more robotic voice |
+| `/vapi` (Vapi custom LLM) | A free Vapi account and its 1 free US number, no Twilio | Vapi's speech recognition and voice. Voice only (no keypad) and English only |
 
 Both run the same `PhoneSession`, so everything Eleos says and does is identical. The difference is only how audio gets in and out. Twilio trials can't open Voice → Settings → Privacy & Security, so they can't accept the addendum ConversationRelay needs (error 95250). Use `/phone/basic` until you upgrade, then switch the webhook.
+
+## Free route: Vapi
+
+Vapi gives each account one free US phone number (inbound only). Eleos plugs in as the assistant's "custom LLM": Vapi turns speech into text, posts the conversation to `/vapi/chat/completions` in OpenAI format, and reads our reply aloud. The same `PhoneSession` decides every word. It runs voice-only, because there's no keypad on this setup.
+
+1. Sign up at vapi.ai and copy your **Private** API key (dashboard → API Keys).
+2. In `api/.env`, set `VAPI_API_KEY`, `VAPI_LLM_SECRET` (make one with `openssl rand -hex 24`), and `PHONE_PUBLIC_URL` (your ngrok https URL).
+3. Run `npm run dev` and `ngrok http 8787`, then `npm run vapi:setup`. It creates the "Eleos" assistant, registers the secret, buys the free number (area code `VAPI_AREA_CODE`, default 504), and prints the number. Put the printed `VAPI_ASSISTANT_ID` in `.env`.
+4. Call the number. If ngrok's URL changes, rerun `npm run vapi:setup` to update the assistant.
+
+Calls on the free number still cost Vapi usage (their hosting fee plus speech-to-text and voice, roughly $0.10 or more per minute; see vapi.ai/pricing). Vapi also hears the call. Recording is turned off, but Vapi keeps transcripts in its call logs by default.
+
+Not verified against a live Vapi call yet: whether Vapi appends `/chat/completions` (we serve both paths), the `transferCall` format a custom LLM sends (we send an OpenAI `tool_calls` delta), and the exact request fields (we read `call.id`, and if it's missing we rebuild the call from the message history).
 
 ## Try it without a phone
 
