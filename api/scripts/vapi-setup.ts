@@ -13,7 +13,7 @@
 import "dotenv/config";
 import { PhoneSession } from "../src/phone/session.js";
 import { VAPI_END_CALL_PHRASES, VAPI_FEATURES } from "../src/phone/vapi.js";
-import { TRANSFER_TO } from "../src/phone/session.js";
+import { TRANSFER_NUMBERS, TRANSFER_TO } from "../src/phone/session.js";
 
 const KEY = process.env.VAPI_API_KEY;
 const SECRET = process.env.VAPI_LLM_SECRET;
@@ -53,7 +53,12 @@ const model = {
   tools: [
     {
       type: "transferCall",
-      destinations: [{ type: "number", number: TRANSFER_TO, message: "Connecting you to LaSHIP now. Please hold." }],
+      // LaSHIP for the Medicare Savings Program form, Louisiana Medicaid for the full Medicaid form.
+      destinations: [...TRANSFER_NUMBERS].map((number) => ({
+        type: "number",
+        number,
+        message: number === TRANSFER_TO ? "Connecting you to LaSHIP now. Please hold." : "Connecting you to Louisiana Medicaid now. Please hold.",
+      })),
     },
   ],
 };

@@ -69,7 +69,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const xml = (body: string) => `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;
 
 /** Words the speech-to-text should expect on this call. */
-const HINTS = ["Medicare", "Medicaid", "LaSHIP", "parish", "award letter", "pension", "done", "skip", "repeat", "go back", "español", "listo"];
+const HINTS = ["Medicare", "Medicaid", "Medicare Savings", "full Medicaid", "start at person", "step", "appendix", "LaSHIP", "parish", "award letter", "pension", "done", "skip", "repeat", "go back", "español", "listo"];
 
 export function connectTwiml(opts: { publicUrl: string; token: string; greeting: string }): string {
   const wss = opts.publicUrl.replace(/^http/, "ws");
