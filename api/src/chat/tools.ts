@@ -1,6 +1,6 @@
 import type OpenAI from "openai";
 import type { Aid, Field, FormSpec } from "../spec/types.js";
-import { counselors, type Contact } from "../data/counselors.js";
+import { contactsFor, type Contact } from "../data/counselors.js";
 
 export const toolDefinitions: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
@@ -82,7 +82,7 @@ export function validateToolCall(
 
   if (name === "handoff") {
     const reason = typeof args.reason === "string" ? args.reason : "other";
-    return { ok: true, action: { type: "handoff", reason, contacts: counselors }, result: "Counselor contact card shown to user." };
+    return { ok: true, action: { type: "handoff", reason, contacts: contactsFor(spec) }, result: "Counselor contact card shown to user." };
   }
 
   return { ok: false, rejected: { tool: name, args, why: "unknown tool" }, result: `Error: unknown tool ${name}.` };

@@ -38,7 +38,8 @@ type Props = {
   form?: FormContext;
 };
 
-export type FormContext = { state: string; title: string; formId: string; model?: boolean; own?: boolean; line?: string; topic?: string };
+/** specId: a hand-checked form spec other than the Medicare Savings Program form, e.g. "la-bhsf-1a". */
+export type FormContext = { state: string; title: string; formId: string; model?: boolean; own?: boolean; line?: string; topic?: string; specId?: string };
 
 let nextId = 1;
 
@@ -118,7 +119,7 @@ export default function Chat({ fieldId, localFieldId, progress, pending, onPerso
       const res = await fetch(`${API_URL}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fieldId, progress, messages: history, mode, language: lang.name }),
+        body: JSON.stringify({ fieldId, progress, messages: history, mode, language: lang.name, ...(form?.specId ? { form: form.specId } : {}) }),
       });
       const data = (await res.json().catch(() => null)) as ChatResponse | null;
       if (!res.ok || !data || typeof data.reply !== "string") throw new Error(`chat ${res.status}`);

@@ -7,12 +7,13 @@
  * and speaks what it returns, so a whole call can be tested without a phone.
  */
 import { handleChat, type ChatRequest, type ChatResponse } from "../chat/handler.js";
-import { counselors } from "../data/counselors.js";
+import { contactsFor, counselors } from "../data/counselors.js";
+import { pageName } from "../chat/prompt.js";
 import { filterText } from "../privacy/filter.js";
 import { getField, report } from "../spec/engine.js";
 import type { Field, FormSpec, Progress } from "../spec/types.js";
-import { dtmfIntent, speechIntent, type Intent } from "./intent.js";
-import { e164, PHRASES, speakContacts, speakLabel, type PhoneLang } from "./phrases.js";
+import { dtmfIntent, formChoice, jumpTarget, speechIntent, type Intent } from "./intent.js";
+import { e164, formPhrases, PHRASES, speakContacts, speakLabel, speakNumber, speakPage, type PhoneLang } from "./phrases.js";
 
 export type Output =
   | { type: "say"; text: string }
@@ -20,12 +21,18 @@ export type Output =
   /** Hang up, or (transfer set) hand the call to a counselor's number. */
   | { type: "end"; transfer?: string };
 
-type Phase = "have_form" | "no_form" | "form" | "offer_transfer" | "finished" | "ended";
+type Phase = "have_form" | "pick_form" | "no_form" | "form" | "offer_transfer" | "finished" | "ended";
 
 export type ChatFn = (spec: FormSpec, req: ChatRequest) => Promise<ChatResponse>;
 
-/** The only number a call can be transferred to: LaSHIP, first on the counselor list. */
+/** LaSHIP, first on the counselor list: where a Medicare Savings Program call is transferred. */
 export const TRANSFER_TO = e164(counselors[0].phone);
+
+/** A call is transferred only to the first contact of the form being filled out. */
+export const transferNumber = (spec: FormSpec) => e164(contactsFor(spec)[0].phone);
+
+/** Every number a call can ever be transferred to (one per form). Anything else is refused. */
+export const TRANSFER_NUMBERS: ReadonlySet<string> = new Set([TRANSFER_TO, e164(counselors.find((c) => c.id === "medicaid")!.phone)]);
 
 /** End a spoken label with a period so the explanation after it reads as a new sentence. */
 const sentence = (t: string) => (/[.?!]$/.test(t) ? t : `${t}.`);
@@ -48,8 +55,7 @@ export const withoutKeypad = (text: string) =>
     .replace(/\s{2,}/g, " ");
 
 /** Write fields whose paper answer is a Yes/No checkbox, so "yes" or "no" finishes them. */
-const CHECKBOX_FIELDS = new Set(["s1_hispanic", "s3_spouse_hispanic", "s4_other_insurance", "s4_spouse_other_insurance", "s5_self_employed"]);
-const isCheckboxQuestion = (f: Field) => CHECKBOX_FIELDS.has(f.id);
+const isCheckboxQuestion = (f: Field) => f.checkbox === true;
 
 export class PhoneSession {
   lang: PhoneLang = "en";
@@ -61,18 +67,24 @@ export class PhoneSession {
   private lastSaid: string;
   private lastSection: string | null = null;
   private announced = 0;
-  /** Row fields (Section 8) where the caller said "yes" and is now writing the details. */
+  /** Row fields (asset tables) and "if yes, write ..." checkboxes where the caller said "yes" and is now writing the details. */
   private rowDetails = new Set<string>();
   private returnTo: Phase = "form";
   private askedHaveFormAgain = false;
+  private hasForm = true;
+  /** The forms a caller can pick from. One form: no picker, the call starts on it. */
+  private choices: FormSpec[];
+  spec: FormSpec;
 
   constructor(
-    private spec: FormSpec,
+    spec: FormSpec | FormSpec[],
     private chat: ChatFn = handleChat,
     /** keypad: the line passes key presses through. spanish: the line can switch speech recognition to Spanish. */
     private features: { keypad: boolean; spanish: boolean } = { keypad: true, spanish: true },
   ) {
-    this.lastSaid = PhoneSession.greeting(features);
+    this.choices = Array.isArray(spec) ? spec : [spec];
+    this.spec = this.choices[0];
+    this.lastSaid = PhoneSession.greeting(features, this.choices.length > 1);
   }
 
   /** Swap the model call (used after rebuilding a session with a silent stand-in). */
@@ -80,15 +92,20 @@ export class PhoneSession {
     this.chat = chat;
   }
 
-  /** Spoken the moment the call connects. */
-  static greeting(features = { keypad: true, spanish: true }): string {
-    let text = PHRASES.en.welcome;
+  /** Spoken the moment the call connects. anyForm: the caller picks a form after this. */
+  static greeting(features = { keypad: true, spanish: true }, anyForm = true): string {
+    let text = anyForm ? PHRASES.en.welcomeAny : PHRASES.en.welcome;
     if (!features.spanish) text = text.replace(/ ?Para español, oprima 2\./, "");
     return features.keypad ? text : withoutKeypad(text);
   }
 
   get p() {
     return PHRASES[this.lang];
+  }
+
+  /** What the call says that depends on the form: what to gather, who helps, where to mail it. */
+  get fp() {
+    return formPhrases(this.spec.id, this.lang);
   }
 
   get currentField(): Field | null {
@@ -101,11 +118,24 @@ export class PhoneSession {
     if (digit === "2" && this.phase === "have_form" && this.lang === "en" && !this.askedHaveFormAgain) {
       return this.switchToSpanish();
     }
+    // Picking a form: 1 is the first form, 2 the second.
+    if (this.phase === "pick_form" && /^[1-9]$/.test(digit) && Number(digit) <= this.choices.length) {
+      return this.pickForm(this.choices[Number(digit) - 1]);
+    }
     const intent = dtmfIntent(digit);
     return intent ? this.handle(intent, "") : [];
   }
 
   async onSpeech(text: string): Promise<Output[]> {
+    if (this.phase === "pick_form") {
+      const id = formChoice(text);
+      const spec = id && this.choices.find((c) => c.id === id);
+      if (spec) return this.pickForm(spec);
+    }
+    if (this.phase === "form" || this.phase === "finished") {
+      const target = jumpTarget(text, this.spec);
+      if (target) return this.jumpTo(target);
+    }
     return this.handle(speechIntent(text), text);
   }
 
@@ -128,17 +158,21 @@ export class PhoneSession {
 
     switch (this.phase) {
       case "have_form":
-        if (intent === "yes" || intent === "done") {
-          this.phase = "form";
-          return [this.say([this.p.start, await this.announce(this.currentField!)].join(" "))];
-        }
-        if (intent === "no") {
-          this.phase = "no_form";
-          return [this.say(this.p.noForm)];
+        if (intent === "yes" || intent === "done" || intent === "no") {
+          this.hasForm = intent !== "no";
+          if (this.choices.length > 1) {
+            this.phase = "pick_form";
+            return [this.say(this.hasForm ? this.p.pickForm : this.p.pickFormNoForm)];
+          }
+          return this.begin();
         }
         if (intent === "help") return this.offerHelp();
         this.askedHaveFormAgain = true;
         return [this.say(this.p.haveFormAgain)];
+
+      case "pick_form":
+        if (intent === "help") return this.offerHelp();
+        return [this.say(this.p.pickFormAgain)];
 
       case "no_form":
         if (intent === "yes" || intent === "help") return this.transfer();
@@ -146,7 +180,7 @@ export class PhoneSession {
           this.phase = "form";
           return [this.say([this.p.previewStart, await this.announce(this.currentField!)].join(" "))];
         }
-        return [this.say(this.p.noForm)];
+        return [this.say(this.fp.noForm)];
 
       case "offer_transfer":
         if (intent === "yes" || intent === "help") return this.transfer();
@@ -154,12 +188,13 @@ export class PhoneSession {
           this.phase = this.returnTo;
           const resume =
             this.phase === "have_form" ? this.p.haveFormAgain
-            : this.phase === "no_form" ? this.p.noForm
+            : this.phase === "pick_form" ? this.p.pickFormAgain
+            : this.phase === "no_form" ? this.fp.noForm
             : this.phase === "finished" ? this.p.finishedPrompt
             : await this.resumeText();
           return [this.say([this.p.noTransfer, resume].join(" "))];
         }
-        return [this.say(this.p.offerTransfer)];
+        return [this.say(this.fp.offerTransfer)];
 
       case "finished":
         if (intent === "back") return this.goBack();
@@ -186,11 +221,13 @@ export class PhoneSession {
       return [this.say(this.p.gatePrompt, false)];
     }
 
-    if (field.kind === "row") {
-      if (intent === "no" && !this.rowDetails.has(field.id)) return this.advance(field.id, this.p.rowNo);
-      if (intent === "yes" && !this.rowDetails.has(field.id)) {
+    // Asset rows and "check Yes, then write ..." questions: "no" finishes them, "yes" waits for the writing.
+    const followUp = field.kind === "row" ? this.p.rowYes : field.ifYes ? this.p.checkYesThen(field.ifYes) : null;
+    if (followUp && !this.rowDetails.has(field.id)) {
+      if (intent === "no") return this.advance(field.id, this.p.rowNo);
+      if (intent === "yes") {
         this.rowDetails.add(field.id);
-        return [this.say(this.p.rowYes)];
+        return [this.say(followUp)];
       }
     }
 
@@ -219,7 +256,83 @@ export class PhoneSession {
     return [this.say([lead, await this.resumeText()].filter(Boolean).join(" "))];
   }
 
+  /** Start the questions on the chosen form, or offer help getting a copy of it. */
+  private async begin(): Promise<Output[]> {
+    if (!this.hasForm) {
+      this.phase = "no_form";
+      return [this.say(this.fp.noForm)];
+    }
+    this.phase = "form";
+    return [this.say([this.fp.start, await this.announce(this.currentField!)].join(" "))];
+  }
+
+  private async pickForm(spec: FormSpec): Promise<Output[]> {
+    this.spec = spec;
+    this.progress = { answers: {}, done: [] };
+    this.trail = [];
+    this.lastSection = null;
+    this.announced = 0;
+    this.rowDetails.clear();
+    const out = await this.begin();
+    const first = out[0] as { type: "say"; text: string };
+    return [this.say([this.fp.picked, first.text].join(" "))];
+  }
+
+  /**
+   * "Start at person 2": skip ahead to a section, for a caller who already did the earlier pages on
+   * another call (nothing is saved between calls). Gates on the way open what the target needs and
+   * say No to the rest; every other question on the way counts as done. Going backwards undoes.
+   */
+  private async jumpTo(sectionId: string): Promise<Output[]> {
+    const order = (id: string) => this.spec.sections.findIndex((s) => s.id === id);
+    const target = order(sectionId);
+    const section = this.spec.sections[target];
+    // Back: undo until we're before the target.
+    while (this.trail.length && (this.currentField ? order(this.currentField.section) : Infinity) >= target) this.undoLast();
+
+    // Gates the target section depends on, directly or through other gates.
+    const byId = new Map(this.spec.fields.map((f) => [f.id, f]));
+    const needed = new Set<string>();
+    const collect = (c: Field["condition"]) => {
+      if (!c) return;
+      if ("all" in c) c.all.forEach(collect);
+      else if ("any" in c) collect(c.any[0]);
+      else if (c.equals === "yes" && !needed.has(c.field)) {
+        needed.add(c.field);
+        collect(byId.get(c.field)?.condition ?? null);
+      }
+    };
+    for (const f of this.spec.fields) if (f.section === sectionId) collect(f.condition);
+
+    for (let guard = 0; guard < this.spec.fields.length; guard++) {
+      const f = this.currentField;
+      // Stop at the target, after opening its own leading gates ("Is there a PERSON 2?").
+      if (!f || order(f.section) > target || (order(f.section) === target && !(f.kind === "gate" && !f.clientOnly && needed.has(f.id)))) break;
+      if (f.kind === "gate") this.progress = { ...this.progress, answers: { ...this.progress.answers, [f.id]: needed.has(f.id) ? "yes" : "no" } };
+      else this.progress = { ...this.progress, done: [...this.progress.done, f.id] };
+      this.trail.push(f.id);
+    }
+    this.lastSection = null;
+    this.phase = "form";
+    return [this.say([this.p.jumped(section.title), await this.resumeText()].join(" "))];
+  }
+
+  private undoLast(): string | undefined {
+    const last = this.trail.pop();
+    if (!last) return undefined;
+    const answers = { ...this.progress.answers };
+    delete answers[last];
+    this.progress = { answers, done: this.progress.done.filter((id) => id !== last) };
+    this.rowDetails.delete(last);
+    return last;
+  }
+
   private async goBack(): Promise<Output[]> {
+    if (!this.trail.length && this.choices.length > 1 && this.phase === "form") {
+      this.phase = "pick_form";
+      this.lastSection = null;
+      return [this.say(this.p.pickForm)];
+    }
     const last = this.trail.pop();
     if (!last) return [this.say([this.p.nothingToGoBackTo, await this.resumeText()].join(" "))];
     const answers = { ...this.progress.answers };
@@ -236,7 +349,7 @@ export class PhoneSession {
     const field = this.currentField;
     if (!field) {
       this.phase = "finished";
-      return [this.p.finished, this.p.finishedPrompt].join(" ");
+      return [this.fp.finished, this.p.finishedPrompt].join(" ");
     }
     return this.announce(field);
   }
@@ -249,8 +362,8 @@ export class PhoneSession {
     const newSection = section.id !== this.lastSection;
     this.lastSection = section.id;
     const parts: string[] = [];
-    if (newSection) parts.push(p.section(section.number, section.title), p.page(field.page));
-    const label = sentence(speakLabel(field.label));
+    if (newSection) parts.push(p.section(section.number, section.title), p.page(speakPage(pageName(this.spec, field.page), this.lang)));
+    const label = sentence([field.number ? speakNumber(field.number, this.lang) : null, speakLabel(field.label)].filter(Boolean).join(" "));
     if (!(newSection && field.label === section.title)) parts.push(label);
 
     if (field.kind === "row") {
@@ -264,7 +377,8 @@ export class PhoneSession {
 
     // Field explanations are English in the spec. In Spanish the printed label is read in English
     // (that's what's on the paper) and the model explains it in Spanish.
-    if (field.clientOnly) parts.push(p.medicalGate);
+    const where = section.number ? `Section ${section.number}` : section.title;
+    if (field.clientOnly) parts.push(field.appOnly ? p.healthGateAppOnly(where) : p.medicalGate(where));
     else if (en) parts.push(phonePlain(field.plain));
     else parts.push(await this.explain(field));
     if (field.sensitive === "id_number") parts.push(p.idNumber);
@@ -274,7 +388,7 @@ export class PhoneSession {
       if (!field.clientOnly) parts.push(p.gatePrompt);
     } else if (field.kind === "info") parts.push(p.infoHint);
     else if (!field.required) parts.push(p.optional);
-    else if (isCheckboxQuestion(field)) parts.push(p.gatePrompt);
+    else if (isCheckboxQuestion(field) || field.ifYes) parts.push(p.gatePrompt);
     else if (field.sensitive === "id_number") parts.push(p.writeHintShort);
     else parts.push(this.announced < 3 ? p.writeHintLong : p.writeHintShort);
     this.announced++;
@@ -329,14 +443,16 @@ export class PhoneSession {
 
   /** Read the counselor numbers and offer to connect the call to LaSHIP. */
   private offerHelp(lead?: string): Output[] {
-    if (this.phase !== "offer_transfer") this.returnTo = this.phase === "have_form" ? "have_form" : this.phase === "no_form" ? "no_form" : this.currentField ? "form" : "finished";
+    if (this.phase !== "offer_transfer") {
+      this.returnTo = this.phase === "have_form" || this.phase === "pick_form" || this.phase === "no_form" ? this.phase : this.currentField ? "form" : "finished";
+    }
     this.phase = "offer_transfer";
-    return [this.say([lead, speakContacts(counselors, this.lang), this.p.offerTransfer].filter(Boolean).join(" "))];
+    return [this.say([lead, speakContacts(contactsFor(this.spec), this.lang), this.fp.offerTransfer].filter(Boolean).join(" "))];
   }
 
   private transfer(): Output[] {
     this.phase = "ended";
-    return [this.say(this.p.transferring), { type: "end", transfer: TRANSFER_TO }];
+    return [this.say(this.fp.transferring), { type: "end", transfer: transferNumber(this.spec) }];
   }
 
   private end(text: string): Output[] {
@@ -352,7 +468,12 @@ export class PhoneSession {
       this.lastSection = null;
       out.push(this.say(await this.resumeText()));
     } else {
-      out.push(this.say(this.phase === "have_form" ? p.switched : this.phase === "no_form" ? p.noForm : p.offerTransfer));
+      out.push(this.say(
+        this.phase === "have_form" ? (this.choices.length > 1 ? p.switchedAny : p.switched)
+        : this.phase === "pick_form" ? (this.hasForm ? p.pickForm : p.pickFormNoForm)
+        : this.phase === "no_form" ? this.fp.noForm
+        : this.fp.offerTransfer,
+      ));
     }
     return out;
   }

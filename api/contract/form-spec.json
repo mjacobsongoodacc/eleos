@@ -1,6 +1,13 @@
 {
   "id": "la-bhsf-1mb",
   "title": "Application for Louisiana's Medicare Savings Program",
+  "short": "Help paying Medicare costs (Medicare Savings Program)",
+  "audience": "an older adult",
+  "contacts": [
+    "laship",
+    "louisiana_answers",
+    "medicaid"
+  ],
   "form": "BHSF Form 1-MB",
   "revision": "Rev. 3/22",
   "jurisdiction": "Louisiana",
@@ -315,6 +322,7 @@
       "sourceDocs": [],
       "citation": "BHSF Form 1-MB Rev. 3/22, page 1",
       "id": "s1_hispanic",
+      "checkbox": true,
       "section": "s1",
       "page": 1,
       "kind": "write",
@@ -540,6 +548,7 @@
       "sourceDocs": [],
       "citation": "BHSF Form 1-MB Rev. 3/22, page 2",
       "id": "s3_spouse_hispanic",
+      "checkbox": true,
       "section": "s3",
       "page": 2,
       "kind": "write",
@@ -613,6 +622,7 @@
       ],
       "citation": "BHSF Form 1-MB Rev. 3/22, page 2",
       "id": "s4_other_insurance",
+      "checkbox": true,
       "section": "s4",
       "page": 2,
       "kind": "write",
@@ -654,6 +664,7 @@
       "sourceDocs": [],
       "citation": "BHSF Form 1-MB Rev. 3/22, page 2",
       "id": "s4_spouse_other_insurance",
+      "checkbox": true,
       "section": "s4",
       "page": 2,
       "kind": "write",
@@ -760,6 +771,7 @@
       "kind": "write",
       "label": "Is this person self-employed?",
       "plain": "Check Yes if they work for themselves instead of a company.",
+      "checkbox": true,
       "repeatNote": "Use one column per job, up to 3 jobs.",
       "aids": [
         "form.s5_self_employed"

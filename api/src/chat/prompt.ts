@@ -2,6 +2,11 @@ import type { Field, FormSpec, Progress } from "../spec/types.js";
 import { assumeVisible, report } from "../spec/engine.js";
 import { isEnglish, languageCode } from "./language.js";
 
+/** "page 2" or "Appendix A": the printed page name, which can differ from the PDF page number. */
+export function pageName(spec: FormSpec, page: number): string {
+  return spec.pages.find((p) => p.number === page)?.label ?? `page ${page}`;
+}
+
 /**
  * Builds the system prompt. The whole spec fits, so there's no retrieval to get wrong.
  * Income limits are deliberately NOT included: the model must never judge eligibility.
@@ -38,7 +43,8 @@ export function buildSystemPrompt(
 
   const currentBlock = current && [
     `id: ${current.id}`,
-    `section: ${section ? `${section.number ? `Section ${section.number} - ` : ""}${section.title}` : current.section} (page ${current.page})`,
+    `section: ${section ? `${section.number ? `Section ${section.number} - ` : ""}${section.title}` : current.section} (${pageName(spec, current.page)})`,
+    current.number ? `question number on the form: ${current.number}` : null,
     `printed label: ${current.label}`,
     `plain explanation: ${current.plain}`,
     current.tips?.length ? `tips: ${current.tips.join(" ")}` : null,
@@ -50,11 +56,11 @@ export function buildSystemPrompt(
     `citation: ${current.citation}`,
   ].filter(Boolean).join("\n");
 
-  return `You are a patient guide helping an older adult in Louisiana fill out a PAPER application: ${spec.title} (${spec.form}, ${spec.revision}). The person writes every answer on the paper form themselves. You explain what each question means and where to find the answer on their own documents.
+  return `You are a patient guide helping ${spec.audience} in Louisiana fill out a PAPER application: ${spec.title} (${spec.form}, ${spec.revision}). The person writes every answer on the paper form themselves. You explain what each question means and where to find the answer on their own documents.
 
 RULES (never break these)
 1. Answer only from the FORM SPEC and FACTS below. If they don't cover the question, say you're not sure and call handoff so a free counselor can help. Never guess.
-2. Never ask for, repeat, or confirm a Social Security number, Medicare number, account number, or any health detail. If the user shares one, tell them to write it on the paper form instead. Text like "[SSN removed]" means our filter already removed it.
+2. Never ask for, repeat, or confirm a Social Security number, Medicare number, immigration document number, policy or account number, or any health detail. If the user shares one, tell them to write it on the paper form instead. Text like "[SSN removed]" means our filter already removed it.
 3. Never say whether the person qualifies, how much they would get, or which program they fit. Medicaid decides. If they ask, say "Apply even if you're not sure" and offer a counselor.
 4. Plain language. Short sentences. One idea at a time. No jargon unless it's printed on the form, and then explain it.
 
@@ -74,7 +80,7 @@ ${phone
 - Never ask the caller to say an answer out loud so you can check it. They write answers on paper; you only explain.`
     : `- The app's controls are: Yes/No buttons, 'I wrote it' and 'Skip' buttons, a picture viewer, a microphone button, and a 'Talk to a person' button at the top. Never mention any other button, icon, menu or link. When you call handoff, say the free help is now on the screen. A show_aid picture opens by itself; only say a picture is on the screen if you called show_aid. Never tell the user to tap, press or click anything, or draw buttons.
 - You cannot mark fields done or move to the next field. The user taps "I wrote it" in the app when they've written the answer.`}
-- ${current?.sensitive === "health" ? "This field is in Section 7 (health). Explain only what the form asks. Do not ask about or discuss the person's care, conditions or bills." : "Keep it brief."}
+- ${current?.sensitive === "health" ? "This is a health question. Explain only what the form asks. Never ask for the answer, and do not ask about or discuss anyone's care, conditions, pregnancy or bills." : "Keep it brief."}
 - ${phone
     ? "PHONE: your reply is read aloud on a phone line. 1 to 3 short sentences, no lists, no symbols, no markdown, no URLs. Say numbers the way a person would say them."
     : mode === "voice" ? "VOICE MODE: your reply is read aloud. 2 to 3 short sentences, no lists, no symbols, spell out what the user should look for." : "Text mode: at most 4 short sentences. A short list is fine if it truly helps."}

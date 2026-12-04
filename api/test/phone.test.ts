@@ -370,6 +370,8 @@ describe("phone: Twilio server", () => {
     await c.opened;
     c.ws.send(JSON.stringify({ type: "setup", callSid: "CA42", from: "+15045550100", to: "+15045550199" }));
     c.ws.send(JSON.stringify({ type: "prompt", voicePrompt: "Yes, I do.", lang: "en-US", last: true }));
+    expect((await c.next()).token).toContain("Which application is it?");
+    c.ws.send(JSON.stringify({ type: "dtmf", digit: "1" }));
     const first = await c.next();
     expect(first).toMatchObject({ type: "text", last: true });
     expect(first.token).toContain("What is your preferred language?");
@@ -400,7 +402,8 @@ describe("phone: Twilio server", () => {
       expect(first).toMatch(/<Say language="en-US">Hi, this is Eleos/);
       expect(first).not.toContain("5045550100");
 
-      expect(await turn("CB1", { SpeechResult: "Yes I have it.", Confidence: "0.9" })).toContain("What is your preferred language?");
+      expect(await turn("CB1", { SpeechResult: "Yes I have it.", Confidence: "0.9" })).toContain("Which application is it?");
+      expect(await turn("CB1", { SpeechResult: "Medicare savings.", Confidence: "0.9" })).toContain("What is your preferred language?");
       expect(await turn("CB1", { Digits: "#" })).toContain("First name, Middle initial");
       const q = await turn("CB1", { SpeechResult: "Do I use my middle name?" });
       expect(q).toContain("It means the amount before taxes."); // fakeChat answered
@@ -479,7 +482,8 @@ describe("phone: Vapi custom LLM", () => {
 
   it("walks the form over Vapi's OpenAI-style requests, then hangs up with an end-call phrase", async () => {
     history = [{ role: "assistant", content: PhoneSession.greeting(VAPI_FEATURES) }];
-    const first = await turn("vc1", "Yes, I have it.");
+    await turn("vc1", "Yes, I have it.");
+    const first = await turn("vc1", "The Medicare Savings one.");
     expect(first.text).toContain("What is your preferred language?");
     expect(first.text).not.toMatch(/press pound/);
     expect(first.finish).toBe("stop");
@@ -491,7 +495,7 @@ describe("phone: Vapi custom LLM", () => {
 
   it("rebuilds the call from history if the server lost it (no call id)", async () => {
     history = [];
-    for (const said of ["yes", "done", "done"]) history.push({ role: "user", content: said }, { role: "assistant", content: "..." });
+    for (const said of ["yes", "medicare savings", "done", "done"]) history.push({ role: "user", content: said }, { role: "assistant", content: "..." });
     history.push({ role: "user", content: "done" });
     const out = await read(await call({ stream: true, messages: history }));
     expect(out.text).toContain("Date of birth"); // cover, name, SSN done -> next is date of birth
@@ -515,7 +519,7 @@ describe("phone: Vapi custom LLM", () => {
   });
 
   it("answers non-streaming requests too", async () => {
-    const r = await (await call({ stream: false, call: { id: "vc3" }, messages: [{ role: "user", content: "yes" }] })).json();
+    const r = await (await call({ stream: false, call: { id: "vc3" }, messages: [{ role: "user", content: "yes" }, { role: "assistant", content: "..." }, { role: "user", content: "Medicare savings" }] })).json();
     expect(r.choices[0].message.content).toContain("What is your preferred language?");
   });
 });
