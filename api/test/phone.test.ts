@@ -383,6 +383,54 @@ describe("phone: Twilio server", () => {
     await c.closed;
   });
 
+  describe("basic mode (trial accounts: Gather + Say)", () => {
+    const turn = async (sid: string, p: Record<string, string>) => (await postTwilio("/phone/basic/turn", { CallSid: sid, ...p })).text();
+
+    it("rejects unsigned webhooks", async () => {
+      expect((await postTwilio("/phone/basic", { CallSid: "CB0" }, false)).status).toBe(403);
+    });
+
+    it("runs a call one HTTP turn at a time, with speech and keys", async () => {
+      const first = await (await postTwilio("/phone/basic", { CallSid: "CB1", From: "+15045550100" })).text();
+      expect(first).toMatch(/<Gather input="speech dtmf" action="http:\/\/localhost:\d+\/phone\/basic\/turn"/);
+      expect(first).toContain('finishOnKey=""');
+      expect(first).toContain('actionOnEmptyResult="true"');
+      expect(first).toMatch(/<Say language="en-US">Hi, this is Eleos/);
+      expect(first).not.toContain("5045550100");
+
+      expect(await turn("CB1", { SpeechResult: "Yes I have it.", Confidence: "0.9" })).toContain("What is your preferred language?");
+      expect(await turn("CB1", { Digits: "#" })).toContain("First name, Middle initial");
+      const q = await turn("CB1", { SpeechResult: "Do I use my middle name?" });
+      expect(q).toContain("It means the amount before taxes."); // fakeChat answered
+      expect(q).toContain("<Gather");
+      expect(await turn("CB1", { SpeechResult: "Goodbye." })).toMatch(/Thank you for calling Eleos.*<Hangup\/>/); // frees the one call slot
+    });
+
+    it("silence: quiet re-listen, then a nudge every 90 seconds, then goodbye", async () => {
+      await postTwilio("/phone/basic", { CallSid: "CB2" });
+      const quiet = await turn("CB2", {});
+      expect(quiet).toContain("<Gather");
+      expect(quiet).not.toContain("<Say");
+      await turn("CB2", {});
+      expect(await turn("CB2", {})).toContain("still there");
+      for (let i = 0; i < 5; i++) await turn("CB2", {});
+      const bye = await turn("CB2", {});
+      expect(bye).toMatch(/hang up now.*<Hangup\/>/);
+      expect(bye).not.toContain("<Gather");
+      expect(await turn("CB2", { SpeechResult: "hello?" })).toMatch(/lost track of this call/);
+    });
+
+    it("switches to Spanish and transfers only to LaSHIP", async () => {
+      await postTwilio("/phone/basic", { CallSid: "CB3" });
+      const es = await turn("CB3", { Digits: "2" });
+      expect(es).toContain('<Gather input="speech dtmf"');
+      expect(es).toContain('language="es-US"');
+      expect(es).toMatch(/seguimos en español/);
+      await turn("CB3", { Digits: "0" });
+      expect(await turn("CB3", { Digits: "1" })).toMatch(/<Say language="es-US">Le comunico con LaSHIP.*<Dial>\+18002595300<\/Dial>/);
+    });
+  });
+
   it("closes a socket with a forged token or a different call's setup", async () => {
     const bad = connect("CA1.9999999999.forged");
     expect(await bad.closed).toBe(1008);

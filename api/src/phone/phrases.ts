@@ -81,6 +81,7 @@ const en = {
   goodbye: "Thank you for calling Eleos. Good luck with your application. Goodbye.",
   trouble: "Sorry, I'm having trouble right now.",
   busy: "Sorry, all of our lines are busy right now. Please call back in a few minutes. Goodbye.",
+  lostCall: "Sorry, I lost track of this call. Please call back. Goodbye.",
 };
 
 const es: typeof en = {
@@ -133,6 +134,7 @@ const es: typeof en = {
   goodbye: "Gracias por llamar a Eleos. Mucha suerte con su solicitud. Adiós.",
   trouble: "Lo siento, tengo problemas en este momento.",
   busy: "Lo siento, todas las líneas están ocupadas. Por favor vuelva a llamar en unos minutos. Adiós.",
+  lostCall: "Lo siento, perdí esta llamada. Por favor vuelva a llamar. Adiós.",
 };
 
 export const PHRASES: Record<PhoneLang, typeof en> = { en, es };

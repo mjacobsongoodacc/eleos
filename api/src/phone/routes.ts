@@ -18,6 +18,9 @@ import { PhoneSession, TRANSFER_TO, type ChatFn, type Output } from "./session.j
 import {
   connectTwiml,
   dialTwiml,
+  finalTwiml,
+  gatherTwiml,
+  GATHER_TIMEOUT_S,
   hangupTwiml,
   phoneConfig,
   relayToken,
@@ -27,12 +30,13 @@ import {
 } from "./twilio.js";
 
 /** Silence before a nudge, and how many nudges before hanging up. Writing an address takes a while. */
-const IDLE_MS = Number(process.env.PHONE_IDLE_SECONDS || 90) * 1000;
+const IDLE_S = Number(process.env.PHONE_IDLE_SECONDS || 90);
+const IDLE_MS = IDLE_S * 1000;
 /** Rough speaking rate, to let a goodbye finish before the call ends. */
 const speakMs = (text: string) => Math.min(15_000, 600 + text.length * 70);
 
-let activeCalls = 0;
-export const phoneStats = () => ({ activeCalls });
+let relayCalls = 0;
+export const phoneStats = () => ({ relayCalls });
 
 type Opts = { chat?: ChatFn; config?: typeof phoneConfig };
 
@@ -60,12 +64,87 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
 
   const twiml = (c: Context, body: string, status: 200 | 403 = 200) => c.body(body, status, { "Content-Type": "text/xml" });
 
+  // ---------- Basic mode: plain <Gather>/<Say> over HTTP, one request per turn ----------
+  // For Twilio accounts that can't turn on ConversationRelay (trials can't accept the AI/ML addendum).
+  // Same PhoneSession, same model; only the audio path differs. Sessions live in memory, keyed by CallSid.
+  type BasicCall = { session: PhoneSession; startedAt: number; lastSeen: number; empties: number; turns: number };
+  const basicCalls = new Map<string, BasicCall>();
+  const activeCalls = () => relayCalls + basicCalls.size;
+  // A finished call stops posting; Gather's timeout keeps a live (silent) one posting every 30 s.
+  const sweep = setInterval(() => {
+    const stale = Date.now() - (GATHER_TIMEOUT_S + 90) * 1000;
+    for (const [sid, call] of basicCalls) if (call.lastSeen < stale) endBasic(sid, call);
+  }, 60_000);
+  sweep.unref?.();
+
+  function endBasic(sid: string, call: BasicCall) {
+    if (!basicCalls.delete(sid)) return;
+    const mins = ((Date.now() - call.startedAt) / 60_000).toFixed(1);
+    console.log(`[phone] basic call ended after ${mins} min, ${call.turns} turns (${activeCalls()} active)`);
+  }
+
+  /** PhoneSession outputs -> TwiML for the next turn. */
+  function basicTwiml(c: Context, sid: string, call: BasicCall, out: Output[]): string {
+    const texts = out.filter((o) => o.type === "say").map((o) => (o as { text: string }).text);
+    const lang = call.session.lang;
+    const voice = lang === "es" ? cfg.basicVoiceEs : cfg.basicVoice;
+    const end = out.find((o) => o.type === "end") as { type: "end"; transfer?: string } | undefined;
+    if (end) {
+      endBasic(sid, call);
+      return finalTwiml({ texts, lang, voice, transfer: end.transfer === TRANSFER_TO ? TRANSFER_TO : undefined });
+    }
+    return gatherTwiml({ action: `${publicUrl(c)}/phone/basic/turn`, texts, lang, voice });
+  }
+
+  phone.post("/basic", async (c) => {
+    if (!secret) return c.text("Phone line not configured: set TWILIO_AUTH_TOKEN", 503);
+    const params = await twilioParams(c);
+    if (!params) return twiml(c, hangupTwiml(), 403);
+    const sid = params.CallSid;
+    if (!sid) return twiml(c, hangupTwiml());
+    if (activeCalls() >= cfg.maxCalls && !basicCalls.has(sid)) return twiml(c, sayAndHangupTwiml(PHRASES.en.busy));
+    const now = Date.now();
+    const call: BasicCall = { session: new PhoneSession(formSpec, opts.chat), startedAt: now, lastSeen: now, empties: 0, turns: 0 };
+    basicCalls.set(sid, call);
+    console.log(`[phone] basic call started (${activeCalls()} active)`);
+    return twiml(c, basicTwiml(c, sid, call, [{ type: "say", text: PhoneSession.greeting() }]));
+  });
+
+  phone.post("/basic/turn", async (c) => {
+    const params = await twilioParams(c);
+    if (!params) return twiml(c, hangupTwiml(), 403);
+    const sid = params.CallSid ?? "";
+    const call = basicCalls.get(sid);
+    if (!call) return twiml(c, sayAndHangupTwiml(PHRASES.en.lostCall));
+    call.lastSeen = Date.now();
+    const s = call.session;
+
+    let out: Output[];
+    if (Date.now() - call.startedAt > cfg.maxMinutes * 60_000) {
+      out = s.onTimeLimit();
+    } else if (params.Digits) {
+      call.empties = 0;
+      call.turns++;
+      out = await s.onDtmf(params.Digits.slice(0, 1));
+    } else if (params.SpeechResult?.trim()) {
+      call.empties = 0;
+      call.turns++;
+      out = await s.onSpeech(params.SpeechResult);
+    } else {
+      // Silence. Gather gives up every 30 s; nudge every 90 s, like the relay line, and hang up after the third nudge.
+      call.empties++;
+      const every = Math.max(1, Math.round(IDLE_S / GATHER_TIMEOUT_S));
+      out = call.empties % every === 0 ? s.onIdle(call.empties / every) : [];
+    }
+    return twiml(c, basicTwiml(c, sid, call, out));
+  });
+
   phone.post("/incoming", async (c) => {
     if (!secret) return c.text("Phone line not configured: set TWILIO_AUTH_TOKEN", 503);
     const params = await twilioParams(c);
     if (!params) return twiml(c, hangupTwiml(), 403);
     if (!params.CallSid) return twiml(c, hangupTwiml());
-    if (activeCalls >= cfg.maxCalls) return twiml(c, sayAndHangupTwiml(PHRASES.en.busy));
+    if (activeCalls() >= cfg.maxCalls) return twiml(c, sayAndHangupTwiml(PHRASES.en.busy));
     return twiml(c, connectTwiml({ publicUrl: publicUrl(c), token: relayToken(secret, params.CallSid), greeting: PhoneSession.greeting() }));
   });
 
@@ -148,12 +227,12 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
                 return;
               }
               session = new PhoneSession(formSpec, opts.chat);
-              activeCalls++;
+              relayCalls++;
               counted = true;
               startedAt = Date.now();
               armIdle(PhoneSession.greeting());
               limitTimer = setTimeout(() => run(() => session!.onTimeLimit()), cfg.maxMinutes * 60_000);
-              console.log(`[phone] call started (${activeCalls} active)`);
+              console.log(`[phone] call started (${activeCalls()} active)`);
               return;
             case "prompt":
               if (!session || typeof msg.voicePrompt !== "string") return;
@@ -181,10 +260,10 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
           clearTimeout(idleTimer);
           clearTimeout(limitTimer);
           if (counted) {
-            activeCalls--;
+            relayCalls--;
             counted = false;
             const mins = ((Date.now() - startedAt) / 60_000).toFixed(1);
-            console.log(`[phone] call ended after ${mins} min, ${turns.speech} spoken turns, ${turns.dtmf} key presses (${activeCalls} active)`);
+            console.log(`[phone] call ended after ${mins} min, ${turns.speech} spoken turns, ${turns.dtmf} key presses (${activeCalls()} active)`);
           }
         },
       };

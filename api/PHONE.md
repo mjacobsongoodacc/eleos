@@ -22,6 +22,15 @@ caller ─► Twilio number ─► POST /phone/incoming   TwiML: <Connect><Conve
 - **Spanish:** press 2 during the greeting or say "español." Field labels are read in English (that's what's printed on the paper), and the model explains each one in Spanish. Have a native speaker check `src/phone/phrases.ts` before launch.
 - **Transfers** only go to LaSHIP (1-800-259-5300). `/phone/after` refuses any other number.
 
+## Two ways to connect the number
+
+| Webhook | Needs | Sounds like |
+| --- | --- | --- |
+| `/phone/incoming` (ConversationRelay) | Upgraded Twilio account with the AI/ML addendum accepted | Natural voice, quick turns, the caller can interrupt |
+| `/phone/basic` (Gather + Say) | Works on a **trial** account | Same Eleos and same model, but Twilio's built-in speech recognition and voice: a pause of 1 to 3 seconds per turn, and a more robotic voice |
+
+Both run the same `PhoneSession`, so everything Eleos says and does is identical. The difference is only how audio gets in and out. Twilio trials can't open Voice → Settings → Privacy & Security, so they can't accept the addendum ConversationRelay needs (error 95250). Use `/phone/basic` until you upgrade, then switch the webhook.
+
 ## Try it without a phone
 
 ```bash
@@ -33,6 +42,7 @@ It uses the real model if `MODEL_API_KEY` is set in `.env`, and mock mode if it 
 
 ## Set up the real number (about 30 minutes)
 
+0. **On a trial?** Skip step 2 and use `https://<PHONE_PUBLIC_URL>/phone/basic` as the webhook in step 5.
 1. **Twilio account.** Sign up at twilio.com. On a trial account, only phone numbers you've verified can call in, and Twilio plays a trial notice first ([changelog](https://www.twilio.com/en-us/changelog/inbound-calls-to-trial-accounts-must-use-verified-callerid)). Verify your own cell for testing. Upgrade (add a card) before anyone else calls.
 2. **Turn on ConversationRelay.** In the Console, accept the *Predictive and Generative AI/ML Features Addendum* ([onboarding steps](https://www.twilio.com/docs/voice/conversationrelay/onboarding)).
 3. **Buy a number.** Phone Numbers → Buy a number. A Louisiana local number (504, 225, 985…) is $1.15/mo.
@@ -69,10 +79,11 @@ Twilio carries the audio. Its speech-to-text (Deepgram by default) and voice (El
 | `PHONE_MAX_MINUTES` | 45 | Per call. |
 | `PHONE_IDLE_SECONDS` | 90 | Silence before "Are you still there?" After 3 in a row, it hangs up. |
 | `PHONE_TTS_PROVIDER`, `PHONE_VOICE` | Twilio default | Optional voice override. |
+| `PHONE_BASIC_VOICE`, `PHONE_BASIC_VOICE_ES` | account default | `/phone/basic` voices, e.g. `Polly.Joanna-Neural` (Polly voices may need the addendum, so leave blank on a trial). |
 | `PHONE_ALLOW_UNSIGNED` | false | Local testing only. |
 
 ## Not built yet
 
 - **Picking up a dropped call.** Progress lives only in memory, so a dropped call starts over. A "skip to section 5" command would cover most of that without storing anything.
 - **Texting the caller the form's PDF link.** This needs A2P 10DLC registration for the number.
-- **Live test.** Tested end to end in code with a simulated Twilio WebSocket (51 tests), but not yet on a real phone call. Speech-to-text accuracy on older callers and on Spanish is the unknown.
+- **Live test.** Tested end to end in code with a simulated Twilio WebSocket and Gather webhooks (55 tests), but not yet on a real phone call. Speech-to-text accuracy on older callers and on Spanish is the unknown.

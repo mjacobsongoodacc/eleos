@@ -17,6 +17,9 @@ export const phoneConfig = {
   /** Optional ConversationRelay voice settings. Blank = Twilio's defaults (ElevenLabs voice, Deepgram speech-to-text). */
   ttsProvider: process.env.PHONE_TTS_PROVIDER || "",
   voice: process.env.PHONE_VOICE || "",
+  /** Basic mode (/phone/basic) <Say> voices, e.g. Polly.Joanna-Neural / Polly.Lupe-Neural. Blank = the account's default voice. */
+  basicVoice: process.env.PHONE_BASIC_VOICE || "",
+  basicVoiceEs: process.env.PHONE_BASIC_VOICE_ES || "",
 };
 
 const b64 = (buf: Buffer) => buf.toString("base64");
@@ -94,4 +97,42 @@ export function sayAndHangupTwiml(text: string): string {
 
 export function hangupTwiml(): string {
   return xml("<Hangup/>");
+}
+
+// ---------- Basic mode: <Gather> + <Say>, for accounts that can't use ConversationRelay (e.g. Twilio trials) ----------
+
+/** Seconds <Gather> waits for the caller to start talking before posting an empty result. */
+export const GATHER_TIMEOUT_S = 30;
+
+const SAY_LANG = { en: "en-US", es: "es-US" } as const;
+
+/**
+ * Say `texts` and listen for the reply. The Say is nested in the Gather so the caller can talk over it.
+ * finishOnKey="" makes # an ordinary key (# = done), and numDigits=1 sends each key press at once.
+ */
+export function gatherTwiml(opts: { action: string; texts: string[]; lang: "en" | "es"; voice?: string }): string {
+  const lang = SAY_LANG[opts.lang];
+  const voice = opts.voice ? ` voice="${esc(opts.voice)}"` : "";
+  const says = opts.texts.map((t) => `<Say language="${lang}"${voice}>${esc(t)}</Say>`).join("");
+  const attrs = [
+    `input="speech dtmf"`,
+    `action="${esc(opts.action)}"`,
+    `method="POST"`,
+    `language="${lang}"`,
+    `speechTimeout="auto"`,
+    `timeout="${GATHER_TIMEOUT_S}"`,
+    `numDigits="1"`,
+    `finishOnKey=""`,
+    `actionOnEmptyResult="true"`,
+    `hints="${esc(HINTS.join(","))}"`,
+  ].join(" ");
+  return xml(`<Gather ${attrs}>${says}</Gather>`);
+}
+
+/** Last words, then hang up or transfer. */
+export function finalTwiml(opts: { texts: string[]; lang: "en" | "es"; voice?: string; transfer?: string }): string {
+  const lang = SAY_LANG[opts.lang];
+  const voice = opts.voice ? ` voice="${esc(opts.voice)}"` : "";
+  const says = opts.texts.map((t) => `<Say language="${lang}"${voice}>${esc(t)}</Say>`).join("");
+  return xml(says + (opts.transfer ? `<Dial>${esc(opts.transfer)}</Dial>` : "<Hangup/>"));
 }
