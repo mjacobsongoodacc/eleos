@@ -20,7 +20,9 @@ caller ─► Twilio number ─► POST /phone/incoming   TwiML: <Connect><Conve
 - **Spoken SSNs never reach the model.** If the filter catches one, Eleos tells the caller to stop and write it on paper, and nothing gets sent.
 - **Section 7 (medical bills):** the caller's yes/no stays on the call. The model never sees it, as on the web.
 - **Spanish:** press 2 during the greeting or say "español." Field labels are read in English (that's what's printed on the paper), and the model explains each one in Spanish. Have a native speaker check `src/phone/phrases.ts` before launch.
-- **Transfers** only go to LaSHIP (1-800-259-5300). `/phone/after` refuses any other number.
+- **Two forms.** After "do you have the paper application?", the caller picks the form: "Medicare Savings" (press 1) for BHSF Form 1-MB, or "full Medicaid" (press 2) for BHSF Form 1-A. "Go back" on the first question returns to the choice.
+- **Long form, no saved progress.** The full Medicaid form can take 45+ minutes for a family. Callers who call back say "start at person 2", "skip to step 4" or "go to appendix D"; the session opens the gates on the way and counts earlier questions as done. Nothing is stored between calls.
+- **Transfers** only go to the first contact of the form being filled out: LaSHIP (1-800-259-5300) for 1-MB, Louisiana Medicaid (1-888-342-6207) for 1-A. `/phone/after` refuses any other number.
 
 ## Two ways to connect the number
 
@@ -40,6 +42,7 @@ Vapi gives each account one free US phone number (inbound only). Eleos plugs in 
 2. In `api/.env`, set `VAPI_API_KEY`, `VAPI_LLM_SECRET` (make one with `openssl rand -hex 24`), and `PHONE_PUBLIC_URL` (your ngrok https URL).
 3. Run `npm run dev` and `ngrok http 8787`, then `npm run vapi:setup`. It creates the "Eleos" assistant, registers the secret, buys the free number (area code `VAPI_AREA_CODE`, default 504), and prints the number. Put the printed `VAPI_ASSISTANT_ID` in `.env`.
 4. Call the number. If ngrok's URL changes, rerun `npm run vapi:setup` to update the assistant.
+5. After pulling the full Medicaid update, rerun `npm run vapi:setup` once: it updates the greeting (which now names both forms) and adds Louisiana Medicaid as a transfer destination.
 
 Calls on the free number still cost Vapi usage (their hosting fee plus speech-to-text and voice, roughly $0.10 or more per minute; see vapi.ai/pricing). Vapi also hears the call. Recording is turned off, but Vapi keeps transcripts in its call logs by default.
 

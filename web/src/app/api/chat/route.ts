@@ -3,6 +3,8 @@ import { FACTS, FIELDS, FORM, SECTIONS, TERMS } from "@/data/form";
 import { localAnswer } from "@/lib/answers";
 import { NATIONAL, stateByCode } from "@/data/states";
 import { maskSensitive } from "@/lib/privacy";
+import medicaidJson from "@/contract/form-spec-medicaid.json";
+import type { FormSpec } from "@/contract/spec-types";
 
 export const maxDuration = 30;
 
@@ -36,6 +38,41 @@ ${FACTS}
 FORM SPEC (JSON):
 ${SPEC}`;
 
+// Louisiana's full Medicaid application (BHSF Form 1-A), from the shared spec in src/contract.
+const MEDICAID = medicaidJson as unknown as FormSpec;
+const MEDICAID_SPEC = JSON.stringify({
+  form: `${MEDICAID.form}, ${MEDICAID.revision}`,
+  sections: MEDICAID.sections.map(({ id, title }) => ({ id, title })),
+  fields: MEDICAID.fields.map(({ id, section, number, label, plain, tips, sensitive, page }) => ({
+    id, section, number, label, plain, tips, sensitive, page: MEDICAID.pages.find((p) => p.number === page)?.label,
+  })),
+  documents: MEDICAID.documents.map(({ id, name, whatItLooksLike }) => ({ id, name, whatItLooksLike })),
+  finish: MEDICAID.finish,
+});
+
+const MEDICAID_SYSTEM = `You are Dr. Fawn, a gentle, caring, efficient guide (drawn as a friendly deer in a doctor's coat) sitting beside someone filling out Louisiana's paper application for full Medicaid and LaCHIP coverage (${MEDICAID.form}, ${MEDICAID.revision}, "Application for Health Coverage"). It covers the whole family: up to 4 people on the form, plus appendices.
+
+Rules:
+1. Help with any question about this form, Louisiana Medicaid or LaCHIP, or how to use this website. For facts (phone numbers, rules, deadlines), use only the FORM SPEC and FACTS below. If they don't cover it, say you're not sure and suggest Louisiana Medicaid at 1-888-342-6207 (free interpreters; TTY 1-800-220-5404).
+2. Never ask for, repeat, or guess a Social Security number, immigration document number (alien number, I-94, card or passport number), policy number, or account number. If the user shares one, tell them to write it on the paper form instead.
+3. Never ask about anyone's health, pregnancy, disability or medical bills. For those questions, explain only what the form asks.
+4. Never say whether anyone qualifies, will be approved, or which program they fit. Louisiana Medicaid decides. Do not give or estimate income limits. Encourage them to apply even if they're not sure.
+5. Never recommend a specific health or dental plan. Point to healthy.la.gov or 1-855-229-6848 to compare.
+6. This website only teaches people how to fill out the form. It cannot fill out, save, or send their application. They write answers on the paper form and mail or fax it.
+7. Plain language, 8th-grade reading level, short sentences. Under 90 words unless asked for more. No markdown headings or tables; short lists are fine.
+8. When it helps, name the step, person and question number (for example "Step 2, Person 1, question 7") and the printed page.
+
+FACTS:
+${MEDICAID.knowledge.map((k) => `- ${k.text}`).join("\n")}
+
+FORM SPEC (JSON):
+${MEDICAID_SPEC}`;
+
+function medicaidFallback(fieldId?: string) {
+  const f = MEDICAID.fields.find((x) => x.id === fieldId);
+  return [f?.plain, "If you're stuck, Louisiana Medicaid can help for free at 1-888-342-6207."].filter(Boolean).join(" ");
+}
+
 function clean(messages: ChatMessage[]) {
   return messages
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
@@ -43,13 +80,13 @@ function clean(messages: ChatMessage[]) {
     .map((m) => ({ role: m.role, content: maskSensitive(m.content).text.slice(0, 2000) }));
 }
 
-type FormContext = { state?: string; title?: string; formId?: string; model?: boolean; own?: boolean; line?: string; topic?: string };
+type FormContext = { state?: string; title?: string; formId?: string; model?: boolean; own?: boolean; line?: string; topic?: string; specId?: string };
 
 // Only short plain strings from the browser go into the prompt, masked again here.
 function cleanForm(f?: FormContext) {
   if (!f || typeof f !== "object" || typeof f.title !== "string") return;
   const str = (v: unknown, max: number) => (typeof v === "string" ? maskSensitive(v).text.replace(/["\n]/g, " ").slice(0, max) : "");
-  return { title: str(f.title, 160), formId: str(f.formId, 60), model: f.model === true, own: f.own === true, line: str(f.line, 300), topic: str(f.topic, 80) };
+  return { title: str(f.title, 160), formId: str(f.formId, 60), model: f.model === true, own: f.own === true, line: str(f.line, 300), topic: str(f.topic, 80), specId: f.specId === MEDICAID.id ? MEDICAID.id : undefined };
 }
 
 export async function POST(req: Request) {
@@ -68,7 +105,9 @@ export async function POST(req: Request) {
 
   const st = stateByCode(typeof body.state === "string" ? body.state : undefined);
   const form = cleanForm(body.form);
-  const stateRule = st.hasForm
+  const medicaid = form?.specId === MEDICAID.id;
+  const medicaidField = medicaid ? MEDICAID.fields.find((f) => f.id === body.fieldId) : undefined;
+  const stateRule = st.hasForm || medicaid
     ? ""
     : form
       ? `\n\nThe user lives in ${st.name}, not Louisiana. ${
@@ -82,7 +121,9 @@ export async function POST(req: Request) {
         }`
       : `\n\nThe user lives in ${st.name}, not Louisiana. They are practicing with Louisiana's form as a sample; ${st.name} has its own application. Wherever the rules above say Louisiana or LaSHIP, use ${st.name} and its Medicaid office instead: ${st.agency}, ${st.phone}, ${st.url}. For free counseling, point to shiphelp.org or 1-800-MEDICARE (${NATIONAL.medicare.phone}). Do not state ${st.name}'s rules or limits; say ${st.name}'s office decides. Do not apply Louisiana-only facts (like Louisiana not counting savings) to ${st.name}.`;
 
-  const context = field && !form
+  const context = medicaidField
+    ? `\n\nThe user is currently on ${medicaidField.number ? `question ${medicaidField.number}, ` : ""}"${medicaidField.label}" (id ${medicaidField.id}) in "${MEDICAID.sections.find((x) => x.id === medicaidField.section)?.title}".`
+    : field && !form
     ? `\n\nThe user is currently looking at the field "${field.label}" (id ${field.id}) in section "${SECTIONS.find((s) => s.id === field.section)?.title}".`
     : "";
 
@@ -93,7 +134,7 @@ export async function POST(req: Request) {
       try {
         const result = streamText({
           model: MODEL,
-          system: SYSTEM + context + stateRule + languageRule,
+          system: (medicaid ? MEDICAID_SYSTEM : SYSTEM) + context + stateRule + languageRule,
           messages,
           temperature: 0.2,
         });
@@ -105,7 +146,7 @@ export async function POST(req: Request) {
         if (!sent) throw new Error("empty response");
       } catch (error) {
         console.error("chat model error", error);
-        if (!sent) controller.enqueue(encoder.encode(localAnswer(question, form ? undefined : field?.id, st.code, form?.line)));
+        if (!sent) controller.enqueue(encoder.encode(medicaid ? medicaidFallback(medicaidField?.id) : localAnswer(question, form ? undefined : field?.id, st.code, form?.line)));
       }
       controller.close();
     },
