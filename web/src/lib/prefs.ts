@@ -3,9 +3,10 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 // Per-device preferences (read-aloud mode, text size and the user's state), kept in localStorage.
-type Prefs = { autoRead: boolean; scale: number; state: string };
+// laForm: which Louisiana application the user is working on ("" until they pick one).
+type Prefs = { autoRead: boolean; scale: number; state: string; laForm: "" | "msp" | "medicaid" };
 
-const DEFAULTS: Prefs = { autoRead: false, scale: 0, state: "LA" };
+const DEFAULTS: Prefs = { autoRead: false, scale: 0, state: "LA", laForm: "" };
 let prefs: Prefs = DEFAULTS;
 let loaded = false;
 const listeners = new Set<() => void>();

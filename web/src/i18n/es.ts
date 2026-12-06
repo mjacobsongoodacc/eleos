@@ -677,6 +677,23 @@ const strings: Record<string, string> = {
   "gf.language.plain": "En qué idioma quiere hablar o recibir cartas. Puede pedir un intérprete gratis.",
   "gf.extra_help.label": "Ayuda Adicional con el costo de los medicamentos",
   "gf.extra_help.plain": "La Ayuda Adicional baja el costo de los medicamentos recetados. Si recibe un Programa de Ahorros de Medicare, casi siempre recibe la Ayuda Adicional automáticamente.",
+  "ui.pickTitle": "¿Qué solicitud está llenando?",
+  "ui.pickBody": "Luisiana tiene dos solicitudes en papel. Elija la que tiene enfrente. Puede cambiar cuando quiera.",
+  "ui.pickMspTitle": "Ayuda para pagar los costos de Medicare",
+  "ui.pickMspBody": "Solicitud del Programa de Ahorros de Medicare (BHSF Form 1-MB). 5 páginas. Para personas que tienen Medicare.",
+  "ui.pickMedicaidTitle": "Cobertura completa de Medicaid",
+  "ui.pickMedicaidBody": "Solicitud de cobertura médica (BHSF Form 1-A). 12 páginas, más páginas adicionales si las necesita. Para usted y su familia, de cualquier edad.",
+  "ui.switchForm": "Cambiar de formulario",
+  "ui.mcName": "Solicitud de Medicaid de Luisiana",
+  "ui.mcQuestion": "Pregunta {n}",
+  "ui.mcBack": "Atrás",
+  "ui.mcBackToCurrent": "Volver a donde estaba",
+  "ui.mcHealthBadge": "Esta es una pregunta de salud. Marque la casilla en el formulario de papel. Nunca necesita decirme la respuesta.",
+  "ui.mcDeviceOnly": "Su respuesta se queda en este dispositivo. Nunca se envía a ningún lado.",
+  "ui.mcEnglishOnly": "Por ahora, las explicaciones de este formulario están en inglés. Pídale a Dr. Fawn que le explique cualquier pregunta en su idioma.",
+  "ui.mcAlsoNote": "Nota",
+  "ui.mcWelcome": "Le guiaré por el formulario de papel, una pregunta a la vez. Usted escribe cada respuesta en el papel. Yo nunca veo ni guardo sus respuestas.",
+  "ui.mcStart": "Empezar",
 };
 
 export default strings;

@@ -6,10 +6,10 @@
  */
 import { createInterface } from "node:readline/promises";
 import { config } from "../src/config.js";
-import { formSpec } from "../src/spec/form-1mb.js";
+import { SPECS } from "../src/spec/index.js";
 import { PhoneSession, type Output } from "../src/phone/session.js";
 
-const s = new PhoneSession(formSpec);
+const s = new PhoneSession(SPECS);
 const show = (out: Output[]) => {
   for (const o of out) {
     if (o.type === "say") console.log(`\nELEOS: ${o.text}`);

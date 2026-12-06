@@ -1,6 +1,6 @@
 # Medicare Enrollment Guide API
 
-Backend for the Freeman AI Innovation Challenge entry. Guides a person through Louisiana's Medicare Savings Program application (BHSF Form 1-MB, Rev. 3/22) with an open-weight model, while code (not the model) controls which fields exist and when the form is complete.
+Backend for the Freeman AI Innovation Challenge entry. Guides a person through Louisiana's Medicare Savings Program application (BHSF Form 1-MB, Rev. 3/22, `src/spec/form-1mb.ts`) or full Medicaid application (BHSF Form 1-A, Rev. 3/1/2026, `src/spec/form-1a.ts`; pick with `form` on `/spec`, `/progress` and `/chat`) with an open-weight model, while code (not the model) controls which fields exist and when the form is complete.
 
 ## Run it
 

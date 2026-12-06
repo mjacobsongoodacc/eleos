@@ -14,7 +14,7 @@
 import { Hono, type Context } from "hono";
 import { timingSafeEqual } from "node:crypto";
 import { streamSSE } from "hono/streaming";
-import { formSpec } from "../spec/form-1mb.js";
+import { SPECS } from "../spec/index.js";
 import { handleChat } from "../chat/handler.js";
 import { PhoneSession, type ChatFn, type Output } from "./session.js";
 
@@ -110,7 +110,7 @@ async function replay(userMsgs: string[], chat?: ChatFn): Promise<PhoneSession> 
     rejected: [],
     addedByCode: [],
   });
-  const s = new PhoneSession(formSpec, silent, VAPI_FEATURES);
+  const s = new PhoneSession(SPECS, silent, VAPI_FEATURES);
   for (const m of userMsgs) await s.onSpeech(m);
   s.useChat(chat ?? handleChat);
   return s;

@@ -12,9 +12,9 @@
 import { Hono, type Context } from "hono";
 import type { UpgradeWebSocket } from "hono/ws";
 import type { WebSocket } from "ws";
-import { formSpec } from "../spec/form-1mb.js";
+import { SPECS } from "../spec/index.js";
 import { PHRASES } from "./phrases.js";
-import { PhoneSession, TRANSFER_TO, type ChatFn, type Output } from "./session.js";
+import { PhoneSession, TRANSFER_NUMBERS, type ChatFn, type Output } from "./session.js";
 import {
   connectTwiml,
   dialTwiml,
@@ -91,7 +91,7 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
     const end = out.find((o) => o.type === "end") as { type: "end"; transfer?: string } | undefined;
     if (end) {
       endBasic(sid, call);
-      return finalTwiml({ texts, lang, voice, transfer: end.transfer === TRANSFER_TO ? TRANSFER_TO : undefined });
+      return finalTwiml({ texts, lang, voice, transfer: end.transfer && TRANSFER_NUMBERS.has(end.transfer) ? end.transfer : undefined });
     }
     return gatherTwiml({ action: `${publicUrl(c)}/phone/basic/turn`, texts, lang, voice });
   }
@@ -104,7 +104,7 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
     if (!sid) return twiml(c, hangupTwiml());
     if (activeCalls() >= cfg.maxCalls && !basicCalls.has(sid)) return twiml(c, sayAndHangupTwiml(PHRASES.en.busy));
     const now = Date.now();
-    const call: BasicCall = { session: new PhoneSession(formSpec, opts.chat), startedAt: now, lastSeen: now, empties: 0, turns: 0 };
+    const call: BasicCall = { session: new PhoneSession(SPECS, opts.chat), startedAt: now, lastSeen: now, empties: 0, turns: 0 };
     basicCalls.set(sid, call);
     console.log(`[phone] basic call started (${activeCalls()} active)`);
     return twiml(c, basicTwiml(c, sid, call, [{ type: "say", text: PhoneSession.greeting() }]));
@@ -159,7 +159,7 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
       transfer = undefined;
     }
     // Only ever dial the one counselor number the session is allowed to transfer to.
-    return twiml(c, transfer === TRANSFER_TO ? dialTwiml(TRANSFER_TO) : hangupTwiml());
+    return twiml(c, typeof transfer === "string" && TRANSFER_NUMBERS.has(transfer) ? dialTwiml(transfer) : hangupTwiml());
   });
 
   phone.get(
@@ -226,7 +226,7 @@ export function phoneRoutes(upgradeWebSocket: UpgradeWebSocket<WebSocket>, opts:
                 ws.close(1008, "unauthorized");
                 return;
               }
-              session = new PhoneSession(formSpec, opts.chat);
+              session = new PhoneSession(SPECS, opts.chat);
               relayCalls++;
               counted = true;
               startedAt = Date.now();
