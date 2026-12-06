@@ -1,6 +1,6 @@
 # Medicare Enrollment Guide API
 
-Backend for the Freeman AI Innovation Challenge entry. Guides a person through Louisiana's Medicare Savings Program application (BHSF Form 1-MB, Rev. 3/22) with an open-weight model, while code (not the model) controls which fields exist and when the form is complete.
+Backend for the Freeman AI Innovation Challenge entry. Guides a person through Louisiana's Medicare Savings Program application (BHSF Form 1-MB, Rev. 3/22, `src/spec/form-1mb.ts`) or full Medicaid application (BHSF Form 1-A, Rev. 3/1/2026, `src/spec/form-1a.ts`; pick with `form` on `/spec`, `/progress` and `/chat`) with an open-weight model, while code (not the model) controls which fields exist and when the form is complete.
 
 ## Run it
 
@@ -12,7 +12,10 @@ npm test                  # 50 tests: privacy filter, branching for all 3 person
 npm run smoke             # live check against the real model (needs the key)
 bash scripts/voice-smoke.sh   # live /transcribe check (macOS; start npm run dev first)
 npm run contract          # regenerate contract/ for the frontend after editing the spec
+npm run phone:sim         # try the call-in phone line in the terminal (see PHONE.md)
 ```
+
+**Phone line:** `src/phone/` serves a Twilio call-in number that walks a caller through the form by voice. Setup, costs and privacy notes are in [PHONE.md](PHONE.md). It needs a long-running server (`npm start` on Railway, or `npm run dev` + ngrok), not Vercel.
 
 No key? It runs in **mock mode** automatically, so the frontend can integrate right away.
 

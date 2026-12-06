@@ -2,12 +2,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { config } from "./config.js";
-import { formSpec } from "./spec/form-1mb.js";
+import { getSpec, SPECS } from "./spec/index.js";
 import { report, sanitizeProgress, stripClientOnly } from "./spec/engine.js";
 import { filterText } from "./privacy/filter.js";
 import { ChatRequest, describeError, handleChat, HttpError } from "./chat/handler.js";
 import { transcribe } from "./model/client.js";
-import { counselors } from "./data/counselors.js";
+import { contactsFor, counselors } from "./data/counselors.js";
 import { languageCode } from "./chat/language.js";
 import { localizeNotice } from "./chat/localize.js";
 
@@ -29,14 +29,19 @@ app.get("/health", (c) =>
   c.json({ ok: true, provider: config.provider, model: config.model, stt: config.sttModel, mock: config.provider === "mock" }),
 );
 
-app.get("/spec", (c) => c.json(formSpec));
+/** ?form=la-bhsf-1a for the full Medicaid application; no form = the Medicare Savings Program form. */
+app.get("/spec", (c) => c.json(getSpec(c.req.query("form"))));
 
-app.get("/counselors", (c) => c.json(counselors));
+/** The forms on offer, for a form picker. */
+app.get("/specs", (c) => c.json(SPECS.map((s) => ({ id: s.id, title: s.title, short: s.short, form: s.form, revision: s.revision }))));
+
+app.get("/counselors", (c) => c.json(c.req.query("form") ? contactsFor(getSpec(c.req.query("form"))) : counselors));
 
 app.post("/progress", async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const progress = sanitizeProgress(formSpec, stripClientOnly(formSpec, body?.progress));
-  return c.json({ progress, ...report(formSpec, progress) });
+  const spec = getSpec(body?.form);
+  const progress = sanitizeProgress(spec, stripClientOnly(spec, body?.progress));
+  return c.json({ progress, ...report(spec, progress) });
 });
 
 app.post("/filter", async (c) => {
@@ -46,7 +51,7 @@ app.post("/filter", async (c) => {
 
 app.post("/chat", async (c) => {
   const req = ChatRequest.parse(await c.req.json());
-  return c.json(await handleChat(formSpec, req));
+  return c.json(await handleChat(getSpec(req.form), req));
 });
 
 app.post("/transcribe", async (c) => {

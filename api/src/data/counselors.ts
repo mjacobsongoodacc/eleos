@@ -24,3 +24,9 @@ export const counselors: Contact[] = [
     why: "Questions about the form itself or your application.",
   },
 ];
+
+/** The contacts offered for a form, in the form's order. Unknown ids are skipped. */
+export function contactsFor(spec: { contacts?: string[] }): Contact[] {
+  const ids = spec.contacts?.length ? spec.contacts : counselors.map((c) => c.id);
+  return ids.map((id) => counselors.find((c) => c.id === id)).filter((c): c is Contact => c !== undefined);
+}

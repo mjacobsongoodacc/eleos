@@ -13,6 +13,7 @@ import { speak, speakItems, type SpeakItem } from "@/lib/speech";
 import { MobileAwareFawn } from "./AskFawn";
 import ExplainCard, { fieldsIn, type Step } from "./ExplainCard";
 import HelpDialog from "./HelpDialog";
+import SwitchFormButton from "./SwitchFormButton";
 import { GuideOnlyNotice } from "./StateHelp";
 import TopBar from "./TopBar";
 import type { Pick } from "./FormViewer";
@@ -339,7 +340,8 @@ export default function GuideApp() {
                   {FORM.code} · {ui("formBy")} ·{" "}
                   <a href={FORM.pdf} className="font-bold text-accent underline underline-offset-2" target="_blank" rel="noreferrer">
                     {ui("printForm")}
-                  </a>
+                  </a>{" "}
+                  · <SwitchFormButton />
                 </p>
               </div>
               <button

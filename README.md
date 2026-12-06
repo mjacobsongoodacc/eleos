@@ -1,6 +1,6 @@
 # Eleos
 
-Medicare Enrollment Guide, Freeman AI Innovation Challenge 2026. An AI guide that walks older adults through Louisiana's Medicare Savings Program application (BHSF Form 1-MB) one question at a time, by text or voice, without ever collecting their personal data.
+Medicare Enrollment Guide, Freeman AI Innovation Challenge 2026. An AI guide that walks people through Louisiana's paper applications one question at a time: the Medicare Savings Program application (BHSF Form 1-MB) and the full Medicaid application (BHSF Form 1-A, up to 4 household members plus appendices), by text or voice, without ever collecting their personal data.
 
 | Folder | What | Owner |
 | --- | --- | --- |

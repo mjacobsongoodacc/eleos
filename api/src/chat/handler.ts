@@ -9,9 +9,11 @@ import { buildSystemPrompt } from "./prompt.js";
 import { languageCode, normalizeLanguage } from "./language.js";
 import { documentName, fallbackText, localizeNotice, type LangCode } from "./localize.js";
 import { toolsFor, validateToolCall, type Action, type Rejected } from "./tools.js";
-import { counselors } from "../data/counselors.js";
+import { contactsFor } from "../data/counselors.js";
 
 export const ChatRequest = z.object({
+  /** Which form (FormSpec.id). Left out: the Medicare Savings Program form, as before. */
+  form: z.string().max(40).optional(),
   /** The field on screen. Leave it out and the server uses the engine's next field (none once the form is complete). */
   fieldId: z.string().optional(),
   progress: z.object({
@@ -19,7 +21,8 @@ export const ChatRequest = z.object({
     done: z.array(z.string()).default([]),
   }).default({ answers: {}, done: [] }),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000) })).min(1).max(30),
-  mode: z.enum(["text", "voice"]).default("text"),
+  /** phone = the Twilio call-in line: no screen, replies are spoken. */
+  mode: z.enum(["text", "voice", "phone"]).default("text"),
   /** Reply language, as the user typed it ("Spanish", "Tiếng Việt"). Cleaned before it reaches the prompt. */
   language: z.string().max(60).default("English"),
 });
@@ -44,7 +47,7 @@ export type ChatResponse = {
 type Msg = OpenAI.Chat.Completions.ChatCompletionMessageParam;
 
 export async function handleChat(spec: FormSpec, req: ChatRequest): Promise<ChatResponse> {
-  // Answers to clientOnly gates (Section 7) are dropped before anything else sees the progress.
+  // Answers to clientOnly gates (health questions) are dropped before anything else sees the progress.
   const progress = sanitizeProgress(spec, stripClientOnly(spec, req.progress));
   const known = withClientOnlyAnswered(spec, progress);
   const field = resolveField(spec, req.fieldId, known);
@@ -76,7 +79,7 @@ export async function handleChat(spec: FormSpec, req: ChatRequest): Promise<Chat
       console.error("[chat] model error:", describeError(err));
       degraded = true;
       reply = [field?.plain, fallbackText(lang)].filter(Boolean).join(" ");
-      actions = [{ type: "handoff", reason: "other", contacts: counselors }];
+      actions = [{ type: "handoff", reason: "other", contacts: contactsFor(spec) }];
       addedByCode.push("handoff");
     }
   }
@@ -109,7 +112,7 @@ export async function handleChat(spec: FormSpec, req: ChatRequest): Promise<Chat
 /**
  * The server never sees clientOnly answers (the frontend strips them), so it can't tell whether they
  * were given. When picking the next field, count them as answered "no"; otherwise every finished
- * form would point back at the Section 7 gate and never count as complete.
+ * form would point back at a health gate and never count as complete.
  */
 function withClientOnlyAnswered(spec: FormSpec, progress: ReturnType<typeof sanitizeProgress>) {
   const answers = { ...progress.answers };
@@ -135,7 +138,7 @@ async function runModel(
   field: Field | null,
   progress: ReturnType<typeof sanitizeProgress>,
   history: { role: "user" | "assistant"; text: string }[],
-  mode: "text" | "voice",
+  mode: ChatRequest["mode"],
   language: string,
 ) {
   const messages: Msg[] = [
@@ -320,11 +323,11 @@ function mockReply(spec: FormSpec, field: Field | null, text: string, masked: bo
   if (/\b(qualify|eligible|eligibility|will i get|how much will)\b/.test(lower)) {
     return {
       reply: "Medicaid decides who qualifies, not me. Apply even if you're not sure. A free counselor can talk it through with you.",
-      actions: [{ type: "handoff", reason: "eligibility_question", contacts: counselors }],
+      actions: [{ type: "handoff", reason: "eligibility_question", contacts: contactsFor(spec) }],
     };
   }
   if (/\b(counselor|person|human|help me|stuck)\b/.test(lower)) {
-    return { reply: "Here are free people who can help you with this form.", actions: [{ type: "handoff", reason: "user_asked", contacts: counselors }] };
+    return { reply: "Here are free people who can help you with this form.", actions: [{ type: "handoff", reason: "user_asked", contacts: contactsFor(spec) }] };
   }
   const aidId = defaultAidId(field);
   const aid = spec.aids.find((a) => a.id === aidId);

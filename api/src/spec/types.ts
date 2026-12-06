@@ -62,6 +62,12 @@ export type Field = {
   clientOnly?: boolean;
   /** For job / income / expense columns: "Use one column per job, up to 3" */
   repeatNote?: string;
+  /** Write field whose paper answer is a Yes/No checkbox, so on the phone "yes" or "no" finishes it. */
+  checkbox?: boolean;
+  /** Yes/No checkbox with something to write when it's Yes, e.g. "write your spouse's name". On the phone, "yes" waits for "done". */
+  ifYes?: string;
+  /** Printed question number on the paper form, e.g. "7a". Read on the phone so callers find the line. */
+  number?: string;
 };
 
 export type Section = { id: string; number: string; title: string; page: number; sensitive?: Sensitivity };
@@ -86,12 +92,19 @@ export type Finish = {
 export type FormSpec = {
   id: string;
   title: string;
+  /** Plain name for the form picker, e.g. "Full Medicaid application" */
+  short: string;
+  /** Who usually fills it out, for the model's prompt, e.g. "an older adult" */
+  audience: string;
+  /** Contact ids (data/counselors.ts) offered as free help, in order. The first is the phone line's transfer number. */
+  contacts: string[];
   form: string;
   revision: string;
   jurisdiction: string;
   checkedOn: string;
   sourceUrl: string;
-  pages: { number: number; image: string; contents: string }[];
+  /** label: how the page is named aloud, e.g. "page 2" or "Appendix A" (the printed number, which can differ from the PDF page). */
+  pages: { number: number; image: string; contents: string; label?: string }[];
   documents: DocumentRef[];
   sections: Section[];
   fields: Field[];
