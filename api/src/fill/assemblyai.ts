@@ -19,8 +19,10 @@ const ENV_FILE = new URL("../../.env", import.meta.url);
 
 /** The key from the environment, or from api/.env as it is now, so adding it needs no server restart. */
 export function assemblyKey(): string {
-  if (process.env.ASSEMBLYAI_API_KEY) return process.env.ASSEMBLYAI_API_KEY;
-  try { return parse(readFileSync(ENV_FILE)).ASSEMBLYAI_API_KEY ?? ""; } catch { return ""; }
+  // Both spellings work: ASSEMBLYAI_API_KEY (as in .env.example) or ASSEMBLY_AI_API_KEY.
+  const pick = (env: Record<string, string | undefined>) => env.ASSEMBLYAI_API_KEY || env.ASSEMBLY_AI_API_KEY || "";
+  if (pick(process.env)) return pick(process.env);
+  try { return pick(parse(readFileSync(ENV_FILE))); } catch { return ""; }
 }
 
 type Utterance = { speaker: string; text: string; translated_texts?: Record<string, string> };
