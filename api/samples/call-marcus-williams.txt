@@ -1,0 +1,71 @@
+[Fake call for testing. Every person, address and number here is made up.]
+
+Rep: Thank you for calling the Louisiana Medicaid application line, this is Dana. Are you calling to apply for health coverage today?
+Caller: Yeah, hi. I lost my insurance when I got laid off and I need something for me and my son.
+Rep: I'm sorry to hear that. I can help you get the application started. Let's begin with you. What's your full legal name?
+Caller: Marcus Anthony Williams. Junior. Marcus Anthony Williams Junior.
+Rep: Can you spell your last name for me?
+Caller: W-I-L-L-I-A-M-S.
+Rep: Thank you, Mr. Williams. What's your home address?
+Caller: It's 2417 Saint Claude Avenue, apartment B.
+Rep: And that's in New Orleans?
+Caller: Yes ma'am, New Orleans, Louisiana. Zip is 70117. No, sorry, 70119. I just moved.
+Rep: 70119. And which parish is that?
+Caller: Orleans Parish.
+Rep: Do you get your mail at that same address?
+Caller: No, I use a P.O. box because packages get stolen. P.O. Box 19342, New Orleans, 70179.
+Rep: Got it, P.O. Box 19342, New Orleans, Louisiana 70179, Orleans Parish?
+Caller: That's right.
+Rep: What's the best phone number to reach you?
+Caller: 504-555-0186. That's my cell.
+Rep: Is there another number we can try?
+Caller: Not really, just the cell.
+Rep: Would you like to get information about this application by email?
+Caller: Sure, yeah. It's marcus dot williams 504 at gmail dot com.
+Rep: So marcus.williams504@gmail.com?
+Caller: Yep.
+Rep: Do you prefer a language other than English?
+Caller: No, English is fine.
+Rep: Now a few questions about you. What's your date of birth?
+Caller: March 3rd, 1991.
+Rep: And for the form, should I mark male or female?
+Caller: Male.
+Caller: Do you need my social? It's 078-05-1120.
+Rep: Please don't read that to me. You'll write your Social Security number on the paper form yourself.
+Rep: These next two are optional. Are you Hispanic or Latino?
+Caller: No.
+Rep: And what race would you like listed, if any?
+Caller: Black.
+Rep: Do you plan to file a federal tax return next year?
+Caller: Yes, I always file.
+Rep: Will you file jointly with a spouse?
+Caller: No, I'm not married.
+Rep: Will you claim anyone as a dependent?
+Caller: Yes, my son, Jaylen Williams.
+Rep: Will anyone else claim you as a dependent on their taxes?
+Caller: No.
+Rep: Do you need health coverage for yourself?
+Caller: Yes. Me and my son both.
+Rep: We'll add your son as Person 2 in a moment. For you: do you have a physical, mental or emotional health condition that limits daily activities like bathing, dressing or chores?
+Caller: No.
+Rep: Do you live in a medical facility or nursing home?
+Caller: No.
+Rep: Do you want help paying medical bills from care in the past 3 months?
+Caller: Yes, I had an ER visit in November I still owe on.
+Rep: Do you live with a child under 19, and are you the main person taking care of them?
+Caller: Yes, Jaylen's nine, he lives with me full time.
+Rep: Were you in foster care at age 18 or older?
+Caller: No.
+Rep: Did you have health insurance through a job and lose it in the last 6 months?
+Caller: Yes. It ended October 31st when the warehouse laid me off.
+Rep: So the end date was October 31st, 2026, and the reason was a layoff?
+Caller: Right, I was laid off.
+Rep: Are you a full-time student?
+Caller: Uh, I take one class at Delgado at night, so no, not full time.
+Rep: Are you a U.S. citizen?
+Caller: Yes.
+Rep: Were you born in the U.S.?
+Caller: Yes, born right here in New Orleans.
+Rep: Are you, your spouse or a parent a veteran or active-duty military?
+Caller: My dad was in the Army, he's a veteran.
+Rep: Thank you. That finishes your part. Now let's talk about Jaylen.

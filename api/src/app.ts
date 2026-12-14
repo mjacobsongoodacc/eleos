@@ -10,6 +10,7 @@ import { transcribe } from "./model/client.js";
 import { contactsFor, counselors } from "./data/counselors.js";
 import { languageCode } from "./chat/language.js";
 import { localizeNotice } from "./chat/localize.js";
+import { fillRoutes } from "./fill/routes.js";
 
 export const app = new Hono().basePath("/api");
 
@@ -69,5 +70,8 @@ app.post("/transcribe", async (c) => {
   const notice = localizeNotice(f.notice, f.kinds, languageCode(language) ?? "en");
   return c.json({ text: f.text, privacy: { masked: f.masked, kinds: f.kinds, notice } });
 });
+
+/** Agent assist: call transcript -> first two pages of the Medicaid application. See src/fill/. */
+app.route("/fill", fillRoutes());
 
 export default app;

@@ -1,0 +1,26 @@
+[Fake call for testing: the caller hangs up partway, so some answers are missing. Everything here is made up.]
+
+Rep: Louisiana Medicaid, this is Tony. How can I help?
+Caller: Hi, I need to sign up for Medicaid, my hours got cut.
+Rep: Sure. What's your name?
+Caller: Rosa Elena Batiste. Batiste, B-A-T-I-S-T-E.
+Rep: And your address?
+Caller: 88 Magnolia Street, uh, Houma. Houma, Louisiana.
+Rep: ZIP code?
+Caller: 7036... I always forget. 70360 I think, or 70364.
+Rep: That's fine, we can check it. Is that Terrebonne Parish?
+Caller: Yes.
+Rep: Do you get mail there too?
+Caller: Yes, same place.
+Rep: Best phone number?
+Caller: 985 555 0142.
+Rep: Do you prefer to talk in a language other than English?
+Caller: Spanish is easier for me, but English is okay.
+Rep: Date of birth?
+Caller: July 9th, 1985.
+Rep: Do you plan to file taxes next year?
+Caller: Yeah, with my husband, Luis Batiste.
+Rep: Do you need health coverage yourself?
+Caller: Yes please.
+Caller: Oh, I'm sorry, my kid is calling me, I have to go. Can I call back?
+Rep: Of course, call back anytime and we'll pick up where we left off.
