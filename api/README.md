@@ -15,6 +15,8 @@ npm run contract          # regenerate contract/ for the frontend after editing 
 npm run phone:sim         # try the call-in phone line in the terminal (see PHONE.md)
 ```
 
+**Agent assist:** `npm run fill` turns a call transcript into the first two pages of the full Medicaid application, filled and still editable, with a confidence and a quote for every answer. A rep screen is at `/api/fill/assist`. See [FILL.md](FILL.md).
+
 **Phone line:** `src/phone/` serves a Twilio call-in number that walks a caller through the form by voice. Setup, costs and privacy notes are in [PHONE.md](PHONE.md). It needs a long-running server (`npm start` on Railway, or `npm run dev` + ngrok), not Vercel.
 
 No key? It runs in **mock mode** automatically, so the frontend can integrate right away.
