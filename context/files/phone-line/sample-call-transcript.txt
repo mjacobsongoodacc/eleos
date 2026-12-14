@@ -1,0 +1,185 @@
+(model: mock, no key set)
+
+ELEOS: Hi, this is Eleos, an automated guide. I'll help you fill out Louisiana's paper application for the Medicare Savings Program, one question at a time. Para español, oprima 2. Please never say your Social Security number or Medicare number out loud on this call. I don't need them. Do you have the paper application and a pen in front of you? Say yes or no.
+
+CALLER: Yes, I have it.
+
+ELEOS: Great. Keep your Medicare card, your Social Security award letter, and a recent bank statement nearby. After you write each answer, say done, or press pound. You can say repeat, go back, or help at any time. Let's start. Before you start. On page 1. What is your preferred language? Check the box for the language you want Medicaid to use with you. Write it on the form, then say done. If you have a question, just ask.
+
+CALLER: Done
+
+ELEOS: Section 1, Personal Information. On page 1. First name, Middle initial, Last name, Suffix. Write your name the way it appears on your Medicare card. Write it on the form, then say done. If you have a question, just ask.
+
+CALLER: Done
+
+ELEOS: Social Security number. Write your 9-digit Social Security number on the form. Don't say it out loud. Say done when it's written.
+
+CALLER: It's 123 45 6789
+
+ELEOS: Please don't say that number out loud. Just write it on the paper form.
+
+CALLER: Done
+
+ELEOS: Date of birth. Write the month, day and year you were born. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Sex (Male, Female). Check one box. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Marital status (Single, Married, Widowed, Divorced, separated). Check the one box that describes you today. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Are you Hispanic or Latino? You can answer or leave this blank. It does not change your application. This one is optional. Say done when you're finished, or say skip.
+
+CALLER: Done
+
+ELEOS: Race. You can check one or more boxes, or leave this blank. It does not change your application. This one is optional. Say done when you're finished, or say skip.
+
+CALLER: Done
+
+ELEOS: Section 2, Contact Information. On page 1. Mailing Address (P.O. box or street address, Apt, Lot number, City, State, Zip). Where you get your mail. Letters about your application go here, so make sure it is right. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Is your home address different from your mailing address? For example, if you get mail at a P.O. box. Say yes or no.
+
+CALLER: No
+
+ELEOS: E-mail address (if you have one). Leave blank if you don't use email. This one is optional. Say done when you're finished, or say skip.
+
+CALLER: Done
+
+ELEOS: Home parish (where you live). Louisiana's version of a county. For example, Orleans or Jefferson. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Home phone, Cell phone, Other phone. Write any phone numbers you have so Medicaid can reach you. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Section 3, Spouse's Information. On page 2. Are you married and living with a spouse? Check Yes only if you are married and live together. If No, skip to Section 4. Say yes or no.
+
+CALLER: No
+
+ELEOS: Section 4, Medicare Information. On page 2. Medicare Claim Number (You). Copy the Medicare Number from your red, white and blue Medicare card. It has 11 letters and numbers. Write it on the form. Don't say it out loud. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Does this person have health insurance (other than Medicare) or a Medicare supplement? (You). Check Yes if you have any other health plan, like a retiree plan or a Medigap (supplement) policy. Say yes or no.
+
+CALLER: Done
+
+ELEOS: Section 5, Money from Jobs. On page 2. Does anyone in the home work? Count any paid work, including part-time jobs, cash jobs, tips and self-employment. If No, skip to Section 6. Say yes or no.
+
+CALLER: No
+
+ELEOS: Section 6, Other Money. On page 2. Does anyone in the home get money from other sources? For example Social Security, a pension, or worker's comp. Most people answer Yes because of Social Security. If No, skip to Section 7. Say yes or no.
+
+CALLER: Yes
+
+ELEOS: Who receives the money? The person whose name is on the payment. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Where does it come from? For example: Social Security, City of New Orleans pension. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: How much are they paid? (gross income before taxes). The full amount before anything is taken out. For Social Security, use the amount before Medicare is taken out. That is the bigger number on your award letter, not what lands in your bank. Say done when it's written.
+
+CALLER: Is that the amount before Medicare comes out?
+
+ELEOS: [mock] The full amount before anything is taken out. For Social Security, use the amount before Medicare is taken out. That is the bigger number on your award letter, not what lands in your bank. On your award letter, the line for your full monthly benefit before deductions, about a third of the way down. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: How often paid? (weekly, biweekly, monthly, etc.). Social Security is paid monthly. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Section 7, Medical Expenses. On page 3. Do you or your spouse have medical bills (paid or unpaid) for medical care received in the past 3 months? Check Yes or No on the paper form. Then tell me yes or no, so I know whether to go over the rest of Section 7. I won't ask about your care or your bills.
+
+CALLER: No
+
+ELEOS: Section 8, Things You Own. On page 3. Checking accounts. For each line of this table, check Yes or No. If Yes, also write who owns it, what it is, and about how much it's worth. Don't write account numbers. Louisiana does not count savings for these programs, but the form still asks. Answer every row yes or no. Say yes or no.
+
+CALLER: yes
+
+ELEOS: Check Yes, then write who owns it, what it is, and about how much it's worth. No account numbers. Say done when it's written.
+
+CALLER: done
+
+ELEOS: Savings accounts. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Direct express accounts. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Vehicle (cars, trucks, boats, motorcycles, RVs, ATVs, etc.). Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Other vehicles. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Property other than where you live. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Certificates of Deposit (CD). Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Annuities, trusts, stocks, bonds, retirement accounts. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Life or burial insurance. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Money set aside for burial or pre-need contract. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Safe deposit box. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Other. Say yes or no.
+
+CALLER: No
+
+ELEOS: Okay, check No. Your Rights and Responsibilities. On page 4. Read this page or have someone read it to you. It explains that Medicaid will check your information and that you must report changes within 10 days. Say done when you've read it.
+
+CALLER: Done
+
+ELEOS: Sign and date. On page 5. Sign here, Date. Sign your name and write today's date. Your application can't be processed without it. Say done when it's written.
+
+CALLER: Done
+
+ELEOS: Use this space for any comments or information that you could not fit on your application. Extra room if you had more than 3 jobs, income sources or bills. This one is optional. Say done when you're finished, or say skip.
+
+CALLER: Done
+
+ELEOS: That's every question. Now sign and date page 5 if you haven't. You can mail it to: Medicaid Application Office, P O Box 9 1 2 7 8, Baton Rouge, Louisiana, 7 0 8 2 1. Or fax it to 1 8 7 7, 5 2 3, 2 9 8 7. Keep a copy, and watch your mailbox for Medicaid's decision. Say repeat to hear the address again, ask me a question, or say goodbye.
+
+CALLER: Will I qualify?
+
+ELEOS: Medicaid decides who qualifies, not me. Apply even if you're not sure. A free counselor can talk it through with you. Here is free help. LaSHIP, Louisiana's free Medicare counselors, at 1, 8 0 0, 2 5 9, 5 3 0 0. Louisiana Answers, at 1, 8 7 7, 3 4 0, 9 1 0 0. Louisiana Medicaid, weekdays 8 to 4 30, at 1, 8 8 8, 3 4 2, 6 2 0 7. Would you like me to connect you to LaSHIP now? Say yes or no.
+
+CALLER: no
+
+ELEOS: Okay, let's keep going. Say repeat to hear the address again, ask me a question, or say goodbye.
+
+CALLER: goodbye
+
+ELEOS: Thank you for calling Eleos. Good luck with your application. Goodbye.
+
+[hang up]
