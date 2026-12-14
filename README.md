@@ -7,6 +7,8 @@ Medicare Enrollment Guide, Freeman AI Innovation Challenge 2026. An AI guide tha
 | `api/` | Backend: form spec, privacy filter, progress engine, open-model chat (Groq / self-hosted vLLM) | Max Jacobson |
 | `web/` | Frontend (Next.js): clickable form with plain-language explanations, glossary highlights, help chat | Leigh |
 
+**Team and AI context:** start with [`context/README.md`](context/README.md) (status, decisions, research, next feature). AI tools: see `AGENTS.md`.
+
 Start with `api/README.md`. The frontend brief is `api/contract/FRONTEND_SPEC.md`; copy `api/contract/` into `web/` for mock mode.
 
 ## Local dev
