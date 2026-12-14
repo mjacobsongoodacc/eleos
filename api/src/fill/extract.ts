@@ -91,6 +91,7 @@ export function buildPrompt(transcript: string, today = new Date()): { system: s
     "5. evidence = a short exact quote (under 15 words) copied from the transcript that supports the value, preferably the caller's words.",
     "6. confidence from 0 to 1: 0.95 = said clearly, or read back by the rep and confirmed; 0.75 = the caller corrected themselves, hesitated, or the spelling is uncertain (a name or street that wasn't spelled out and could be written more than one way); 0.4 = only implied.",
     "8. Write name suffixes as Jr., Sr., II, III.",
+    "9. A line may be an English translation followed by the caller's own words, like: Caller: My name is Rosa  [said: \"Me llamo Rosa\"]. Use the English for meaning and the original for names and spellings. Answers go on the form in English.",
     "7. Social Security numbers and immigration document numbers are never collected; ignore them.",
     `Today is ${today.toISOString().slice(0, 10)}. Turn relative dates ("last Friday") into mm/dd/yyyy.`,
     "",

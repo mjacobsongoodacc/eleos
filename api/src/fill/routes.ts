@@ -4,6 +4,9 @@
  *
  *   GET  /api/fill/assist   the rep's page (paste, record, or load the sample call)
  *   GET  /api/fill/sample   the fake sample transcript
+ *   POST /api/fill/transcribe multipart "audio"         -> { text, provider, language, translated }
+ *                            (AssemblyAI with speaker labels, Medical Mode and translation when ASSEMBLYAI_API_KEY
+ *                            is set; Whisper otherwise)
  *   POST /api/fill/extract  { transcript }                 -> Extraction
  *   POST /api/fill/review   { values, confidence? }        -> statuses after the rep edits (no model call)
  *   POST /api/fill/pdf      { values }                     -> the filled, still-editable PDF
@@ -17,6 +20,10 @@ import { z } from "zod";
 import { extract, review } from "./extract.js";
 import { fillPdf } from "./pdf.js";
 import { ASSIST_PAGE } from "./assist-page.js";
+import { assemblyEnabled, transcribeCall } from "./assemblyai.js";
+import { transcribe } from "../model/client.js";
+import { filterText } from "../privacy/filter.js";
+import { HttpError } from "../chat/handler.js";
 
 const SAMPLE = new URL("../../samples/call-marcus-williams.txt", import.meta.url);
 const Value = z.union([z.string().max(500), z.array(z.string().max(100)).max(20), z.null()]);
@@ -28,6 +35,17 @@ export function fillRoutes() {
   r.get("/assist", (c) => c.html(ASSIST_PAGE));
 
   r.get("/sample", async (c) => c.text(await readFile(SAMPLE, "utf8")));
+
+  r.post("/transcribe", async (c) => {
+    const audio = (await c.req.parseBody())["audio"];
+    if (!(audio instanceof File)) throw new HttpError(400, 'Send multipart/form-data with an "audio" file');
+    if (audio.size > 25 * 1024 * 1024) throw new HttpError(413, "Audio over 25 MB");
+    const out = assemblyEnabled()
+      ? { ...(await transcribeCall(audio)), provider: "assemblyai" }
+      : { text: await transcribe(audio, "en"), language: "en", translated: false, speakers: 0, provider: "whisper" };
+    const f = filterText(out.text);
+    return c.json({ ...out, text: f.text, privacy: { masked: f.masked, kinds: f.kinds } });
+  });
 
   r.post("/extract", async (c) => {
     const { transcript } = z.object({ transcript: z.string().min(1).max(60_000) }).parse(await c.req.json());

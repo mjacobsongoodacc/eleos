@@ -99,14 +99,15 @@ $("#upload").onclick = () => $("#audio").click();
 $("#audio").onchange = (e) => { const f = e.target.files[0]; if (f) transcribe(f, f.name); };
 
 async function transcribe(blob, name) {
-  if (blob.size > 4 * 1024 * 1024) { $("#recState").textContent = "That recording is over 4 MB. Try a shorter one."; return; }
+  if (blob.size > 25 * 1024 * 1024) { $("#recState").textContent = "That recording is over 25 MB. Try a shorter one."; return; }
   $("#recState").textContent = "Transcribing...";
   const fd = new FormData(); fd.append("audio", blob, name);
-  const res = await fetch(location.pathname.replace(/\\/fill\\/assist\\/?$/, "/transcribe"), { method: "POST", body: fd });
+  const res = await fetch(api("/transcribe"), { method: "POST", body: fd });
   const j = await res.json();
   if (!res.ok) { $("#recState").textContent = j.error || "Transcription failed"; return; }
   $("#transcript").value = ($("#transcript").value ? $("#transcript").value + "\\n" : "") + j.text;
-  $("#recState").textContent = j.privacy?.masked ? "Done. A Social Security number was removed from the transcript." : "Done. Check the transcript, then read the call.";
+  const how = j.provider === "assemblyai" ? "AssemblyAI" + (j.speakers > 1 ? ", " + j.speakers + " speakers" : "") + (j.translated ? ", translated from " + j.language + " to English" : "") : "Whisper";
+  $("#recState").textContent = "Done (" + how + "). " + (j.privacy?.masked ? "A Social Security number was removed from the transcript. " : "") + "Check the transcript, then read the call.";
 }
 
 // ---- read the call ----

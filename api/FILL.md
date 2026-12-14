@@ -10,11 +10,23 @@ npm run fill                                   # the fake sample call (samples/c
 npm run fill -- samples/call-partial.txt       # a call that hangs up early: shows "still to ask"
 npm run fill -- path/to/your-transcript.txt    # any transcript
 npm run fill -- --vapi latest                  # the most recent call on the Vapi line
+npm run fill -- --audio call.m4a               # a recording of a call
 ```
 
 Each run prints every field with its status and writes `api/out/<name>.pdf` (open at page 3) and `api/out/<name>.json`. `api/out/` is gitignored because it holds personal information.
 
 **Rep screen:** with the API running (`npm run dev`), open `http://localhost:8787/api/fill/assist`. Paste a transcript, load the sample, record a call with the microphone (Whisper transcribes it), or upload audio. Then edit any answer, tick each one as confirmed with the caller, and download the PDF.
+
+## Recorded calls: AssemblyAI or Whisper
+
+With `ASSEMBLYAI_API_KEY` in `api/.env`, recordings (from the rep screen or `--audio`) go to AssemblyAI with:
+
+- **speaker labels**, so each line says Rep or Caller (the rep is whoever asks more questions);
+- **Medical Mode** (`domain: "medical-v1"`) for medication and medical terms;
+- **language detection and translation to English**: a caller can answer in Spanish, and each line keeps their own words next to the English, so names stay spelled right;
+- SSNs redacted on AssemblyAI's side too; the transcript is deleted from AssemblyAI as soon as we've read it.
+
+Without the key, recordings go to Whisper (English, no speaker labels). **Before any real applicant's audio goes to AssemblyAI, sign their BAA.**
 
 ## How it decides
 
@@ -35,9 +47,10 @@ Nothing is stored or logged: the transcript and answers live in the rep's page o
 src/fill/fields.ts       the fields on printed pages 1-2, their PDF field names, and when each applies
 src/fill/extract.ts      prompt, normalizing, grounding check, statuses
 src/fill/pdf.ts          fills the real AcroForm fields (stays editable)
-src/fill/routes.ts       /api/fill/{assist,sample,extract,review,pdf}
+src/fill/routes.ts       /api/fill/{assist,sample,transcribe,extract,review,pdf}
 src/fill/assist-page.ts  the rep's screen
 src/fill/vapi.ts         pulls a call transcript from Vapi
+src/fill/assemblyai.ts   recorded call -> labeled, translated transcript
 scripts/fill.ts          npm run fill
 samples/                 fake calls for testing
 ```

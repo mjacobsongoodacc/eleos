@@ -136,3 +136,53 @@ describe("vapi", () => {
     expect(t).toBe("Rep: Hi\nCaller: Hello");
   });
 });
+
+describe("assemblyai", async () => {
+  const { formatTranscript, labelSpeakers, transcribeCall } = await import("../src/fill/assemblyai.js");
+
+  it("calls the rep the one who asks questions", () => {
+    const names = labelSpeakers([
+      { speaker: "A", text: "Hi, I need Medicaid." },
+      { speaker: "B", text: "Sure. What's your name? And your date of birth?" },
+      { speaker: "A", text: "Rosa Batiste." },
+    ]);
+    expect(names.get("B")).toBe("Rep");
+    expect(names.get("A")).toBe("Caller");
+  });
+
+  it("keeps the caller's own words next to the English", () => {
+    const t = formatTranscript({
+      id: "t", status: "completed", language_code: "es",
+      utterances: [
+        { speaker: "A", text: "¿Cómo se llama?", translated_texts: { en: "What is your name?" } },
+        { speaker: "B", text: "Me llamo Rosa Batiste.", translated_texts: { en: "My name is Rosa Batiste." } },
+      ],
+    });
+    expect(t.translated).toBe(true);
+    expect(t.text).toBe('Rep: What is your name?  [said: "¿Cómo se llama?"]\nCaller: My name is Rosa Batiste.  [said: "Me llamo Rosa Batiste."]');
+  });
+
+  it("uploads, asks for speakers + Medical Mode + translation, polls, and deletes the transcript", async () => {
+    const calls: { url: string; method: string; body?: any }[] = [];
+    let polls = 0;
+    const fetchFn = (async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      calls.push({ url, method, body: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
+      const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } });
+      if (url.endsWith("/v2/upload")) return json({ upload_url: "https://cdn.example/a" });
+      if (url.endsWith("/v2/transcript") && method === "POST") return json({ id: "abc123", status: "queued" });
+      if (method === "DELETE") return new Response(null, { status: 204 });
+      polls++;
+      return json(polls < 2 ? { id: "abc123", status: "processing" } : {
+        id: "abc123", status: "completed", language_code: "en",
+        utterances: [{ speaker: "A", text: "What's your name?" }, { speaker: "B", text: "Marcus." }],
+      });
+    }) as typeof fetch;
+    const t = await transcribeCall(new Blob(["x"]), { key: "k", fetchFn, pollMs: 1 });
+    expect(t.text).toBe("Rep: What's your name?\nCaller: Marcus.");
+    const req = calls.find((c) => c.method === "POST" && c.url.endsWith("/v2/transcript"))!.body;
+    expect(req).toMatchObject({ audio_url: "https://cdn.example/a", speaker_labels: true, domain: "medical-v1", language_detection: true });
+    expect(req.speech_understanding.request.translation.target_languages).toEqual(["en"]);
+    expect(calls.at(-1)!.method).toBe("DELETE");
+  });
+});

@@ -5,6 +5,7 @@
  *   npm run fill -- path/to/transcript.txt        # any text transcript
  *   npm run fill -- --vapi latest                 # the most recent call on the Vapi line
  *   npm run fill -- --vapi <call id>
+ *   npm run fill -- --audio call.m4a              # a recording (AssemblyAI if ASSEMBLYAI_API_KEY is set, else Whisper)
  *
  * Writes api/out/<name>.pdf (editable, open at page 3) and api/out/<name>.json. api/out/ is gitignored:
  * those files hold personal information, so keep them on this machine.
@@ -15,12 +16,29 @@ import { basename, resolve } from "node:path";
 import { extract, valuesForPdf } from "../src/fill/extract.js";
 import { fillPdf } from "../src/fill/pdf.js";
 import { vapiTranscript } from "../src/fill/vapi.js";
+import { assemblyEnabled, transcribeCall } from "../src/fill/assemblyai.js";
+import { transcribe } from "../src/model/client.js";
 
 const args = process.argv.slice(2);
 const vapiAt = args.indexOf("--vapi");
+const audioAt = args.indexOf("--audio");
 let transcript: string;
 let name: string;
-if (vapiAt >= 0) {
+if (audioAt >= 0) {
+  const path = resolve(args[audioAt + 1] ?? "");
+  const file = new File([await readFile(path)], basename(path));
+  if (assemblyEnabled()) {
+    const t = await transcribeCall(file);
+    transcript = t.text;
+    console.log(`AssemblyAI: ${t.speakers} speakers, language ${t.language}${t.translated ? ", translated to English" : ""}.`);
+  } else {
+    transcript = await transcribe(file, "en");
+    console.log("Whisper (set ASSEMBLYAI_API_KEY for speaker labels, Medical Mode and translation).");
+  }
+  name = basename(path).replace(/\.[^.]+$/, "");
+  await mkdir(new URL("../out/", import.meta.url).pathname, { recursive: true });
+  await writeFile(new URL(`../out/${name}.transcript.txt`, import.meta.url).pathname, transcript);
+} else if (vapiAt >= 0) {
   const r = await vapiTranscript(args[vapiAt + 1] ?? "latest");
   transcript = r.transcript;
   name = `vapi-${r.id.slice(0, 8)}`;
