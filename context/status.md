@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-14
+Last updated: 2026-12-14 (next-up.md expanded into a full handoff for Leigh)
 
 ## One-line summary
 

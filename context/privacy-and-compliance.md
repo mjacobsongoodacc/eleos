@@ -2,13 +2,18 @@
 
 Last updated: 2026-12-14
 
-## Design rules (keep these unless the team decides otherwise)
+## Decision in progress: "store nothing" (2026-12-14)
 
-- **Store nothing.** No database, no logging of answers or transcripts. Logs hold only error name/status/code. In agent assist, the transcript and answers live in the rep's browser tab until the PDF is downloaded. Decided again for the MVP on 2026-12-14.
+Eleos has been built so it stores nothing, and that has been part of the pitch. On 2026-12-14 Max said the team may give that up. The next feature ([next-up.md](next-up.md)) emails a filled application to the caller, and Vapi keeps call transcripts. Until the team decides, build new features as specified, keep the rules below where they don't block the feature, and note any exception here with a date. Whatever's decided, record it here and in timeline.md.
+
+## Design rules (current code)
+
+- **Store nothing (under review, see above).** No database, no logging of answers or transcripts. Logs hold only error name/status/code. In agent assist, the transcript and answers live in the rep's browser tab until the PDF is downloaded.
+- 2026-12-14: Planned exception: the dial-in intake flow emails the filled PDF to the caller.
 - **SSNs and document numbers stay on paper.** Typed or spoken SSNs/MBIs are masked before any model sees them. SSN and immigration document numbers are never extracted or written into a PDF.
 - **Code, not the model, enforces rules:** field lists, value formats, skip logic, grounding checks, phone transfer numbers.
 - **No eligibility determinations.** Eleos explains and fills; it doesn't tell people whether they qualify.
-- **Ask the team before** switching to any design that records or stores applicant answers. It drops the core privacy pitch.
+- If the team keeps "store nothing," ask before adding anything that records or stores applicant answers. If it drops it, use the checklist below.
 
 ## Before real applicant data
 

@@ -9,7 +9,7 @@ Following the 2026-12-14 meeting with Harshith Ramesh ([notes](../meetings/2026-
 - **Customer:** call-center companies that take health-coverage applications by phone (and later the health plans, states and providers they work for).
 - **Phase 1 product: agent assist.** A human rep stays on the call. Eleos listens to (or reads the transcript of) the conversation and fills the application. The rep confirms each answer and a human submits. Eleos doesn't replace the rep and doesn't decide eligibility.
 - **First form:** Louisiana Medicaid, BHSF Form 1-A, starting with printed pages 1-2 (built; see [product.md](../product.md)).
-- **Pitch lines:** we store nothing (no database, nothing to breach, less HIPAA surface); the rep confirms every answer (human in the loop); answers show the exact words they came from; SSNs never reach the AI.
+- **Pitch lines:** we store nothing (no database, nothing to breach, less HIPAA surface; under review as of 2026-12-14, see ../privacy-and-compliance.md); the rep confirms every answer (human in the loop); answers show the exact words they came from; SSNs never reach the AI.
 - **Why it fits what we learned:** LDH's One Door, One Call RFI explicitly invites "agent assist" and AI concepts from contact-center vendors, and LDH said it would consider conversational-AI pilots (Q274). Call centers already finish applications by phone with verbal signatures, so agent assist speeds up a channel that's allowed, instead of fighting the application-center face-to-face rule. See [ldh-landscape.md](ldh-landscape.md).
 
 Next steps: customer discovery with call-center operators; extend beyond pages 1-2; live transcription during the call; AssemblyAI key + BAA.

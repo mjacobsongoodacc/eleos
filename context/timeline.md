@@ -31,3 +31,4 @@ Newest at the bottom. Add a dated line for every milestone or decision.
 - 2026-12-14: Decision: no database for the MVP. Nothing is stored; "we store nothing" is the pitch line. A HIPAA-eligible DB with a BAA comes later, only for saved drafts, supervisor queues, or audit logs.
 - 2026-12-14: Created this `context/` folder as shared context for every person and AI on the team.
 - 2026-12-14: Max handed the next feature to Leigh: dial-in call where the AI asks the questions, the transcript fills Form 1-A, and the PDF is emailed to the caller. See [next-up.md](next-up.md).
+- 2026-12-14: Max said the team may drop the "store nothing" privacy line (the emailed-PDF feature crosses it). Decision in progress; see [privacy-and-compliance.md](privacy-and-compliance.md).
