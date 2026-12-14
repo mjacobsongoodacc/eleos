@@ -2,6 +2,20 @@
 
 A call-center rep talks with someone applying for Louisiana Medicaid. Eleos reads the call, proposes an answer for every field on the first two printed pages of BHSF Form 1-A (rev. 3/1/2026), and says how sure it is. The rep confirms or fixes each answer, asks anything still missing, and downloads the real form, filled in and still editable. A person submits it.
 
+
+## The short version
+
+**Open it:** run the API (`cd api && npm run dev`) and the web app (`cd web && npm run dev`), then go to **http://localhost:3000/assist**. There's no link from the home page yet.
+
+1. **Get the call in (left side).** Press **Record call** and talk, then press it again to stop. You can also **Upload audio**, load the **Sample call**, or paste a transcript. The big text box *is* the transcript, so you can read and fix it before going on.
+2. **Read the call.** Press **Read the call and fill the form**. In about 6 seconds the AI pulls out every answer it heard.
+3. **Check the answers (right side).** Every question on the form's first two pages shows the answer, how sure the AI is, and the exact words it came from. Green means heard, yellow means check it, and red means never said, with the line to ask. The rep presses **Confirm** on each answer or changes it.
+4. **See the form.** **Fill the PDF** shows the real Louisiana form filled in right on the page, still editable, and **Download** saves it.
+
+**Transcripts** come from Whisper. If `ASSEMBLYAI_API_KEY` is in `api/.env`, they come from AssemblyAI instead, with Rep/Caller labels and translation into English. The transcript only lives in that text box: nothing is saved, and SSNs are removed.
+
+**What's where:** the engine is in `api/src/fill/` (transcript to answers, checks, PDF), the page is `web/src/app/assist` (`web/src/components/AgentAssist.tsx`), and the command-line version is `npm run fill` in `api/`.
+
 ## Try it
 
 ```bash
