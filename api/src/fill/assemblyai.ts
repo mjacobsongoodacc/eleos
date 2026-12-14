@@ -11,7 +11,17 @@
  * After we read the transcript, we delete it from AssemblyAI (DELETE /v2/transcript/{id}), so nothing
  * stays there. Real applicant audio needs a signed BAA with AssemblyAI first.
  */
+import { readFileSync } from "node:fs";
+import { parse } from "dotenv";
+
 const BASE = process.env.ASSEMBLYAI_BASE_URL || "https://api.assemblyai.com";
+const ENV_FILE = new URL("../../.env", import.meta.url);
+
+/** The key from the environment, or from api/.env as it is now, so adding it needs no server restart. */
+export function assemblyKey(): string {
+  if (process.env.ASSEMBLYAI_API_KEY) return process.env.ASSEMBLYAI_API_KEY;
+  try { return parse(readFileSync(ENV_FILE)).ASSEMBLYAI_API_KEY ?? ""; } catch { return ""; }
+}
 
 type Utterance = { speaker: string; text: string; translated_texts?: Record<string, string> };
 type AaiTranscript = {
@@ -26,7 +36,7 @@ type AaiTranscript = {
 
 export type CallTranscript = { text: string; language: string | null; translated: boolean; speakers: number };
 
-export const assemblyEnabled = () => Boolean(process.env.ASSEMBLYAI_API_KEY);
+export const assemblyEnabled = () => Boolean(assemblyKey());
 
 async function aai<T>(path: string, init: RequestInit & { key: string }, fetchFn: typeof fetch): Promise<T> {
   const { key, ...rest } = init;
@@ -76,7 +86,7 @@ export async function transcribeCall(
   audio: Blob,
   opts: { key?: string; fetchFn?: typeof fetch; pollMs?: number; timeoutMs?: number } = {},
 ): Promise<CallTranscript> {
-  const key = opts.key ?? process.env.ASSEMBLYAI_API_KEY ?? "";
+  const key = opts.key ?? assemblyKey();
   if (!key) throw new Error("Set ASSEMBLYAI_API_KEY in api/.env");
   const f = opts.fetchFn ?? fetch;
 

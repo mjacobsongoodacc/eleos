@@ -4,6 +4,7 @@
  *
  *   GET  /api/fill/assist   the rep's page (paste, record, or load the sample call)
  *   GET  /api/fill/sample   the fake sample transcript
+ *   GET  /api/fill/status   which speech-to-text is on (assemblyai | whisper)
  *   POST /api/fill/transcribe multipart "audio"         -> { text, provider, language, translated }
  *                            (AssemblyAI with speaker labels, Medical Mode and translation when ASSEMBLYAI_API_KEY
  *                            is set; Whisper otherwise)
@@ -33,6 +34,8 @@ export function fillRoutes() {
   const r = new Hono();
 
   r.get("/assist", (c) => c.html(ASSIST_PAGE));
+
+  r.get("/status", (c) => c.json({ transcriber: assemblyEnabled() ? "assemblyai" : "whisper", form: "la-bhsf-1a", pages: [1, 2] }));
 
   r.get("/sample", async (c) => c.text(await readFile(SAMPLE, "utf8")));
 

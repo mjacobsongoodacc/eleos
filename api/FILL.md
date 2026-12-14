@@ -15,11 +15,13 @@ npm run fill -- --audio call.m4a               # a recording of a call
 
 Each run prints every field with its status and writes `api/out/<name>.pdf` (open at page 3) and `api/out/<name>.json`. `api/out/` is gitignored because it holds personal information.
 
-**Rep screen:** with the API running (`npm run dev`), open `http://localhost:8787/api/fill/assist`. Paste a transcript, load the sample, record a call with the microphone (Whisper transcribes it), or upload audio. Then edit any answer, tick each one as confirmed with the caller, and download the PDF.
+**Rep screen (web app):** run the API (`cd api && npm run dev`) and the web app (`cd web && npm run dev`), then open `http://localhost:3000/assist`. The page calls `NEXT_PUBLIC_FILL_API_URL` (or `NEXT_PUBLIC_API_URL`), default `http://localhost:8787/api`. Record or upload a call, or load the sample; read it; tap Confirm on each answer (or fix it); Fill the PDF shows the filled form right there, still editable, with a Download button.
+
+**Plain fallback screen:** with the API running (`npm run dev`), open `http://localhost:8787/api/fill/assist`. Paste a transcript, load the sample, record a call with the microphone (Whisper transcribes it), or upload audio. Then edit any answer, tick each one as confirmed with the caller, and download the PDF.
 
 ## Recorded calls: AssemblyAI or Whisper
 
-With `ASSEMBLYAI_API_KEY` in `api/.env`, recordings (from the rep screen or `--audio`) go to AssemblyAI with:
+With `ASSEMBLYAI_API_KEY` in `api/.env` (read on each request, so no restart needed), recordings (from the rep screen or `--audio`) go to AssemblyAI with:
 
 - **speaker labels**, so each line says Rep or Caller (the rep is whoever asks more questions);
 - **Medical Mode** (`domain: "medical-v1"`) for medication and medical terms;
